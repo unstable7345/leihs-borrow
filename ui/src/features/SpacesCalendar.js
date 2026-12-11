@@ -1,0 +1,289 @@
+import React, { useState } from 'react'
+import PropTypes from 'prop-types'
+import cx from 'classnames'
+
+// The occupancy of a day of all spaces side by side, like the day view of a
+// calendar: one column per space, one row per step of 30 minutes. Occupied
+// steps in a row are one block that only says "occupied", nothing about who
+// reserved.
+
+const minutes = time => {
+  const [h, m] = time.split(':').map(Number)
+  return h * 60 + m
+}
+
+// Consecutive steps of a space in the same state, as {state, from, to} with
+// the indices of the rows (to excluded). Free steps already over are "past";
+// an occupied block stays one block over the current time.
+const runsOf = (space, rows, now) => {
+  const stepsByStart = Object.fromEntries((space.steps || []).map(s => [s.startTime, s]))
+  const stateOf = row => {
+    const step = stepsByStart[row.startTime]
+    if (!step) return 'none'
+    if (step.quantity < 1) return 'busy'
+    if (now && minutes(step.endTime) <= minutes(now)) return 'past'
+    return 'free'
+  }
+  const runs = []
+  rows.forEach((row, i) => {
+    const state = stateOf(row)
+    const last = runs[runs.length - 1]
+    if (last && last.state === state) last.to = i + 1
+    else runs.push({ state, from: i, to: i + 1 })
+  })
+  return runs
+}
+
+// Every step of the day of any space, in order (pools may have other hours).
+const rowsOf = spaces => {
+  const byStart = {}
+  spaces.forEach(space => (space.steps || []).forEach(s => (byStart[s.startTime] = s)))
+  return Object.values(byStart).sort((a, b) => minutes(a.startTime) - minutes(b.startTime))
+}
+
+const SpacesCalendar = ({
+  dayLabel,
+  spaces,
+  now,
+  onPreviousDay,
+  onNextDay,
+  onToday,
+  canGoBack = true,
+  canGoForward = true,
+  txt
+}) => {
+  const [category, setCategory] = useState(null)
+
+  const categories = spaces ? [...new Set(spaces.map(s => s.categoryName).filter(Boolean))] : []
+  const shown = spaces ? spaces.filter(s => !category || s.categoryName === category) : []
+  const rows = rowsOf(shown)
+
+  const nowRow = now
+    ? rows.findIndex(r => minutes(r.startTime) <= minutes(now) && minutes(now) < minutes(r.endTime))
+    : -1
+  const nowOffset = nowRow >= 0 ? (minutes(now) - minutes(rows[nowRow].startTime)) / 30 : 0
+
+  return (
+    <div className="spaces-calendar">
+      <div className="spaces-calendar__toolbar">
+        <div className="spaces-calendar__day">
+          <button
+            type="button"
+            className="spaces-calendar__nav"
+            onClick={onPreviousDay}
+            disabled={!canGoBack}
+            aria-label={txt.previousDay}
+            title={txt.previousDay}
+          >
+            ‹
+          </button>
+          <div className="spaces-calendar__title">{dayLabel}</div>
+          <button
+            type="button"
+            className="spaces-calendar__nav"
+            onClick={onNextDay}
+            disabled={!canGoForward}
+            aria-label={txt.nextDay}
+            title={txt.nextDay}
+          >
+            ›
+          </button>
+          {onToday && (
+            <button type="button" className="btn btn-secondary btn-sm ms-2" onClick={onToday} disabled={!canGoBack}>
+              {txt.today}
+            </button>
+          )}
+        </div>
+
+        {categories.length > 1 && (
+          <div className="spaces-calendar__filter" role="group" aria-label={txt.filter}>
+            {[null, ...categories].map(c => (
+              <button
+                key={c || ''}
+                type="button"
+                className={cx('btn btn-sm', c === category ? 'btn-primary' : 'btn-secondary')}
+                aria-pressed={c === category}
+                onClick={() => setCategory(c)}
+              >
+                {c || txt.all}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {!spaces ? (
+        <div className="spaces-calendar__message">{txt.loading}</div>
+      ) : spaces.length === 0 ? (
+        <div className="spaces-calendar__message">{txt.noSpaces}</div>
+      ) : (
+        <>
+          <div className="spaces-calendar__scroll">
+            <div
+              className="spaces-calendar__grid"
+              style={{
+                gridTemplateColumns: `3.5rem repeat(${shown.length}, minmax(6.5rem, 1fr))`,
+                // a day without hours (e.g. all closed) still gets room for its message
+                gridTemplateRows: rows.length ? `auto repeat(${rows.length}, var(--spaces-calendar-row))` : 'auto 8rem'
+              }}
+            >
+              <div className="spaces-calendar__corner" style={{ gridRow: 1, gridColumn: 1 }} />
+              {shown.map((space, j) => (
+                <div key={space.id} className="spaces-calendar__head" style={{ gridRow: 1, gridColumn: j + 2 }}>
+                  {space.href ? (
+                    <a href={space.href} className="spaces-calendar__name">
+                      {space.name}
+                    </a>
+                  ) : (
+                    <span className="spaces-calendar__name">{space.name}</span>
+                  )}
+                  {space.subtitle && <div className="spaces-calendar__subtitle">{space.subtitle}</div>}
+                </div>
+              ))}
+
+              {rows.map((row, i) => (
+                <React.Fragment key={row.startTime}>
+                  <div
+                    className={cx('spaces-calendar__time', { 'spaces-calendar__time--first': i === 0 })}
+                    style={{ gridRow: i + 2, gridColumn: 1 }}
+                  >
+                    {row.startTime.endsWith(':00') ? row.startTime : ''}
+                  </div>
+                  <div
+                    className={cx('spaces-calendar__line', {
+                      'spaces-calendar__line--hour': row.startTime.endsWith(':00')
+                    })}
+                    style={{ gridRow: i + 2, gridColumn: `2 / ${shown.length + 2}` }}
+                  />
+                </React.Fragment>
+              ))}
+
+              {shown.map((space, j) => {
+                const column = j + 2
+                if (space.closed || !space.steps || space.steps.length === 0) {
+                  const label = space.closed ? txt.closed : txt.wholeDaysOnly
+                  const info = space.closed ? space.closedInfo : null
+                  return (
+                    <div
+                      key={space.id}
+                      className={cx('spaces-calendar__block spaces-calendar__block--closed', {
+                        'spaces-calendar__block--closed-day': rows.length === 0
+                      })}
+                      style={{ gridRow: `2 / ${Math.max(rows.length, 1) + 2}`, gridColumn: column }}
+                      title={[label, info].filter(Boolean).join(': ')}
+                    >
+                      <span>{label}</span>
+                      {info && <span className="spaces-calendar__info">{info}</span>}
+                    </div>
+                  )
+                }
+                return runsOf(space, rows, now)
+                  .filter(run => run.state !== 'free')
+                  .map(run => {
+                    const from = rows[run.from].startTime
+                    const to = rows[run.to - 1].endTime
+                    const label = { busy: txt.busy, past: txt.past, none: txt.outsideHours }[run.state]
+                    return (
+                      <div
+                        key={`${space.id}-${from}`}
+                        className={cx('spaces-calendar__block', `spaces-calendar__block--${run.state}`)}
+                        style={{ gridRow: `${run.from + 2} / ${run.to + 2}`, gridColumn: column }}
+                        title={`${space.name}, ${from}–${to}: ${label}`}
+                        aria-label={`${space.name}, ${from}–${to}: ${label}`}
+                      >
+                        {run.state === 'busy' && (
+                          <>
+                            <span>{txt.busy}</span>
+                            {run.to - run.from > 1 && (
+                              <span className="spaces-calendar__info">
+                                {from}–{to}
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    )
+                  })
+              })}
+
+              {nowRow >= 0 && (
+                <div
+                  className="spaces-calendar__now"
+                  style={{
+                    gridRow: nowRow + 2,
+                    gridColumn: `1 / ${shown.length + 2}`,
+                    marginTop: `calc(${nowOffset} * var(--spaces-calendar-row))`
+                  }}
+                >
+                  <span>{now}</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="spaces-calendar__legend">
+            <span>
+              <i className="spaces-calendar__swatch" /> {txt.free}
+            </span>
+            <span>
+              <i className="spaces-calendar__swatch spaces-calendar__swatch--busy" /> {txt.busy}
+            </span>
+            <span>
+              <i className="spaces-calendar__swatch spaces-calendar__swatch--closed" /> {txt.closed}
+            </span>
+          </div>
+          <p className="spaces-calendar__hint">{txt.hint}</p>
+        </>
+      )}
+    </div>
+  )
+}
+
+SpacesCalendar.propTypes = {
+  /** the day shown, e.g. "Friday, 11 December 2026" */
+  dayLabel: PropTypes.string.isRequired,
+  /** null while loading */
+  spaces: PropTypes.arrayOf(
+    PropTypes.shape({
+      id: PropTypes.string.isRequired,
+      name: PropTypes.string.isRequired,
+      subtitle: PropTypes.string,
+      categoryName: PropTypes.string,
+      href: PropTypes.string,
+      closed: PropTypes.bool,
+      closedInfo: PropTypes.string,
+      steps: PropTypes.arrayOf(
+        PropTypes.shape({
+          startTime: PropTypes.string.isRequired,
+          endTime: PropTypes.string.isRequired,
+          quantity: PropTypes.number.isRequired
+        })
+      )
+    })
+  ),
+  /** "HH:MM" when the day shown is today: marks the time and the steps already over */
+  now: PropTypes.string,
+  onPreviousDay: PropTypes.func.isRequired,
+  onNextDay: PropTypes.func.isRequired,
+  onToday: PropTypes.func,
+  canGoBack: PropTypes.bool,
+  canGoForward: PropTypes.bool,
+  txt: PropTypes.shape({
+    previousDay: PropTypes.string,
+    nextDay: PropTypes.string,
+    today: PropTypes.string,
+    filter: PropTypes.string,
+    all: PropTypes.string,
+    loading: PropTypes.string,
+    noSpaces: PropTypes.string,
+    free: PropTypes.string,
+    busy: PropTypes.string,
+    past: PropTypes.string,
+    closed: PropTypes.string,
+    outsideHours: PropTypes.string,
+    wholeDaysOnly: PropTypes.string,
+    hint: PropTypes.string
+  }).isRequired
+}
+
+export default SpacesCalendar

@@ -9,6 +9,7 @@ export const Components = {
   ModelSearchFilter: require('./features/ModelSearchFilter').default,
   ModelList: require('./features/ModelList').default,
   ModelShow: require('./features/ModelShow').default,
+  SpacesCalendar: require('./features/SpacesCalendar').default,
   OrderSearchFilter: require('./features/OrderSearchFilter').default,
   UserProfilePage: require('./features/UserProfilePage').default,
 

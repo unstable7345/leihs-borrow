@@ -16,6 +16,8 @@
              "/favorites" ::models-favorites
              ["/" :model-id] ::models-show}
    "order" {"" ::shopping-cart}
+   "spaces" {"" ::spaces-index
+             "/" ::spaces-index}
    "rentals" {"/" ::rentals-index
               ["/" :rental-id] ::rentals-show}
    "templates" {"/" ::templates-index
