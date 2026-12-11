@@ -1,0 +1,26 @@
+query getSpaces($userId: UUID, $date: Date!) {
+  spaces(userId: $userId) {
+    id
+    name
+    categoryName
+    model {
+      id
+    }
+    inventoryPool {
+      id
+      name
+      hourlyReservations
+      isMemberOfAGroup
+      maxReservationHours
+    }
+    day(date: $date) {
+      closed
+      closedInfo
+      steps {
+        startTime
+        endTime
+        quantity
+      }
+    }
+  }
+}

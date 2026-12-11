@@ -91,7 +91,11 @@
                               availability/with-future-buffer)]
      (if errors
        {:db (assoc-in db [::errors @model-id] errors)}
-       {:db (assoc-in db [:ls ::data @model-id] (:model data))
+       {:db (assoc-in db [:ls ::data @model-id]
+                      (cond-> (:model data)
+                        ; opened with times (see ::open-order-panel-for)
+                        (get-in db [::data :order-panel :time-window])
+                        (assoc :time-window (get-in db [::data :order-panel :time-window]))))
         :dispatch [::fetch-availability
                    user-id
                    (h/date-format-day start-of-current-month)
@@ -217,6 +221,25 @@
                       [::occupancy/clear]
                       [::change-time-slot user-id nil])}))
 
+(reg-event-fx
+ ::open-order-panel-for
+ ; The order panel of a model outside of its page (e.g. from the spaces
+ ; calendar), with a period given: {:start-date :end-date "yyyy-MM-dd",
+ ; :start-time :end-time "HH:mm", :pool-id}. The model is fetched first, the
+ ; panel shows once its availability is there.
+ (fn-traced [{:keys [db]} [_ id {:keys [start-time end-time] :as initial}]]
+   (reset! model-id id)
+   {:db (-> db
+            (assoc-in [::data :order-panel]
+                      {:is-open? true
+                       :initial initial
+                       :time-window (when start-time
+                                      {:start-time start-time :end-time end-time})})
+            (update-in [:ls ::data] dissoc id))
+    :dispatch-n (list [::period/clear]
+                      [::occupancy/clear]
+                      [::fetch])}))
+
 (reg-event-db
  ::close-order-panel
  (fn-traced [db]
@@ -329,6 +352,7 @@
             filter-start-date (some-> filters :start-date datefn/parseISO)
             filter-end-date (some-> filters :end-date datefn/parseISO)
             initial-start-date (or filter-start-date now)
+            time-slot (some-> filters :time-slot clj->js)
             initial-end-date (or filter-end-date
                                  (datefn/addDays initial-start-date 1))
             fetched-until-date (-> model
@@ -365,6 +389,7 @@
            [:> UI/Components.Design.ModalDialog.Body
             [:> UI/Components.OrderPanel
              {:initialQuantity (or (:quantity filters) 1),
+              :initialTimeSlot time-slot
               :initialStartDate initial-start-date,
               :initialEndDate initial-end-date,
               :maxDateLoaded fetched-until-date,

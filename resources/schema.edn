@@ -101,6 +101,8 @@
                                  :inventoryPools {:args {:orderBy {:type (list :InventoryPoolsOrderByInput)}}
                                                   :type (list :InventoryPool)
                                                   :resolve :inventory-pools}
+                                 :hasSpaces {:type (non-null Boolean)
+                                             :resolve :has-spaces}
                                  :suspensions {:type (list :Suspension)
                                                :resolve :suspensions}}}
            :Language {:fields {:name {:type String}
@@ -142,6 +144,9 @@
                            :inventoryPools {:args {:orderBy {:type (list :InventoryPoolsOrderByInput)}}
                                             :type (list :InventoryPool)
                                             :resolve :inventory-pools}
+                           :hasSpaces {:type (non-null Boolean)
+                                       :description "Whether the user may reserve some space (see `spaces`)."
+                                       :resolve :has-spaces}
                            :unsubmittedOrder {:type :UnsubmittedOrder
                                               :resolve :cart}
                            :favoriteModels {:args {:inventoryPoolIds {:type (list (non-null :UUID))}
@@ -255,6 +260,25 @@
            :OccupancyStep {:fields {:startTime {:type (non-null :Time)}
                                     :endTime {:type (non-null :Time)}
                                     :quantity {:type (non-null Int)}}}
+           :Space {:description "A space (buc, room...): a model of a category with an Outlook calendar in admin, in a pool where the user may reserve it."
+                   :fields {:id {:type (non-null String)}
+                            :name {:type (non-null String)}
+                            :categoryName {:type String
+                                           :description "The category the model is directly in, e.g. \"Bucs\"."}
+                            :model {:type (non-null :Model)
+                                    :resolve :model}
+                            :inventoryPool {:type (non-null :InventoryPool)
+                                            :resolve :inventory-pool}
+                            :day {:args {:date {:type (non-null :Date)}}
+                                  :type (non-null :SpaceDay)
+                                  :resolve :space-day}}}
+           :SpaceDay {:description "The occupancy of a space on a day, only as quantities: nothing about who reserved."
+                      :fields {:date {:type (non-null :Date)}
+                               :closed {:type (non-null Boolean)
+                                        :description "The pool is closed (a day of the week it doesn't open, or a holiday)."}
+                               :closedInfo {:type String}
+                               :steps {:type (non-null (list (non-null :OccupancyStep)))
+                                       :description "Each step of 30 minutes within the hours of the pool with the quantity still free. Empty on closed and past days and in pools only offering whole days."}}}
            :PackageContent {:fields {:model {:type (non-null :Model)}
                                      :quantity {:type (non-null Int)}}}
            :ModelsConnection {:fields {:totalCount {:type Int}
@@ -501,6 +525,10 @@
                             :args {:userId {:type :UUID}
                                    :orderBy {:type (list :InventoryPoolsOrderByInput)}}
                             :type (list :InventoryPool)}
+           :spaces {:resolve :spaces
+                    :args {:userId {:type :UUID}}
+                    :description "The spaces the user may reserve, by category and name."
+                    :type (non-null (list (non-null :Space)))}
            :languages {:resolve :languages :type (list :Language)}
            :appSettings {:resolve :app-settings :type :AppSettings}
            :category {:args {:id {:type (non-null :UUID)}

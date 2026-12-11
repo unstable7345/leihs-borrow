@@ -17,6 +17,7 @@
    [leihs.borrow.resources.orders :as orders]
    [leihs.borrow.resources.properties :as properties]
    [leihs.borrow.resources.reservations :as reservations]
+   [leihs.borrow.resources.spaces :as spaces]
    [leihs.borrow.resources.suspensions :as suspensions]
    [leihs.borrow.resources.users :as users]
    [leihs.borrow.resources.visits :as visits]
@@ -45,6 +46,7 @@
    :expired-rental-quantity orders/expired-rental-quantity
    :favorite-models-connection models/get-favorites-connection
    :has-reservable-items inventory-pools/has-reservable-items?
+   :has-spaces spaces/has-spaces?
    :holidays holidays/get-multiple
    :is-member-of-a-group hourly-reservations/is-member-of-a-group?
    :max-reservation-hours hourly-reservations/max-reservation-hours
@@ -81,6 +83,8 @@
    :responsible delegations/responsible
    :return-fulfillment visits/return-fulfillment
    :root-categories categories/get-roots
+   :spaces spaces/spaces
+   :space-day spaces/day
    :submitted-pool-orders-count orders/submitted-pool-orders-count
    :suspensions suspensions/get-multiple
    :thumbnails images/get-multiple-thumbnails

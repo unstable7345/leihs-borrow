@@ -1,0 +1,186 @@
+(ns leihs.borrow.features.spaces.core
+  "The occupancy of a day of all spaces side by side (bucs, rooms...), so
+  customers see when they are free without opening each one. Occupied times
+  say nothing about who reserved. Free times selected in it open the order
+  panel of the space (the one of its model page) for that period."
+  (:require
+   ["/borrow-ui" :as UI]
+   ["date-fns" :as df]
+   [day8.re-frame.tracing :refer-macros [fn-traced]]
+   [leihs.borrow.client.routes :as routes]
+   [leihs.borrow.components :as ui]
+   [leihs.borrow.features.current-user.core :as current-user]
+   [leihs.borrow.features.model-show.core :as model-show]
+   [leihs.borrow.lib.helpers :as h]
+   [leihs.borrow.lib.re-frame :refer [dispatch reg-event-db reg-event-fx
+                                      reg-sub subscribe]]
+   [leihs.borrow.lib.routing :as routing]
+   [leihs.borrow.lib.translate :as translate :refer [set-default-translate-path t]]
+   [re-graph.core :as re-graph]
+   [reagent.core :as r]
+   [shadow.resource :as rc]))
+
+(set-default-translate-path :borrow.spaces)
+
+(defn- today [] (h/date-format-day (js/Date.)))
+
+; is kicked off from router when this view is loaded
+(reg-event-fx
+ ::routes/spaces-index
+ (fn-traced [{:keys [db]} _]
+   {:dispatch-n (list [::model-show/close-order-panel]
+                      [::fetch (or (::date db) (today))])}))
+
+(reg-event-fx
+ ::fetch
+ (fn-traced [{:keys [db]} [_ date]]
+   {:db (-> db
+            (assoc ::date date ::errors nil)
+            ;; the day shown stays while it is fetched again
+            (cond-> (not= date (::date db)) (assoc ::spaces nil)))
+    :dispatch [::re-graph/query
+               (rc/inline "leihs/borrow/features/spaces/getSpaces.gql")
+               {:userId (current-user/get-current-profile-id db)
+                :date date}
+               [::on-fetched date]]}))
+
+(reg-event-db
+ ::on-fetched
+ (fn-traced [db [_ date {:keys [data errors]}]]
+   ;; only for the day still shown
+   (if (= date (::date db))
+     (assoc db ::spaces (:spaces data) ::errors errors)
+     db)))
+
+(reg-event-fx
+ ::change-day
+ (fn-traced [{:keys [db]} [_ days]]
+   (let [date (if days
+                (-> (::date db) df/parseISO (df/addDays days) h/date-format-day)
+                (today))]
+     {:dispatch [::fetch (if (neg? (compare date (today))) (today) date)]})))
+
+(reg-event-fx
+ ::select
+ ; free times selected in the calendar: {:space-id :start-time :end-time}
+ (fn-traced [{:keys [db]} [_ {:keys [space-id start-time end-time] :as selection}]]
+   (when-let [space (some #(when (= (:id %) space-id) %) (::spaces db))]
+     {:db (assoc db ::selection selection)
+      :dispatch [::model-show/open-order-panel-for
+                 (-> space :model :id)
+                 {:start-date (::date db)
+                  :end-date (::date db)
+                  :start-time start-time
+                  :end-time end-time
+                  :pool-id (-> space :inventory-pool :id)}]})))
+
+(reg-event-fx
+ ::dismiss-order-success
+ (fn-traced [{:keys [db]} _]
+   {:dispatch-n (list [::model-show/dismiss-order-success]
+                      ; the new reservation blocks its times now
+                      [::fetch (::date db)])}))
+
+(reg-sub ::date (fn [db _] (::date db)))
+(reg-sub ::selection (fn [db _] (::selection db)))
+(reg-sub ::spaces (fn [db _] (::spaces db)))
+(reg-sub ::errors (fn [db _] (::errors db)))
+
+(defn- ->js-spaces
+  "The spaces as the SpacesCalendar wants them, with the pool when the
+  spaces are in more than one."
+  [spaces]
+  (let [several-pools? (->> spaces (map #(-> % :inventory-pool :id)) distinct next)]
+    (clj->js
+     (map (fn [{:keys [id name category-name model inventory-pool day]}]
+            {:id id
+             ;; reserving by the hour is for members of a group of the pool
+             :bookable (boolean (and (:hourly-reservations inventory-pool)
+                                     (:is-member-of-a-group inventory-pool)))
+             :maxHours (:max-reservation-hours inventory-pool)
+             :name name
+             :subtitle (when several-pools? (:name inventory-pool))
+             :categoryName category-name
+             :href (routing/path-for ::routes/models-show :model-id (:id model))
+             :closed (:closed day)
+             :closedInfo (:closed-info day)
+             :steps (map h/camel-case-keys (:steps day))})
+          spaces))))
+
+(defn- now-time [] (df/format (js/Date.) "HH:mm"))
+
+(defn- order-panel
+  "The order panel of the space selected, with the period selected."
+  [panel]
+  (let [model @(subscribe [::model-show/model-data @model-show/model-id])
+        {:keys [start-date end-date start-time end-time pool-id]} (:initial panel)]
+    (when (and model (:is-open? panel))
+      [model-show/order-panel
+       model
+       {:start-date start-date
+        :end-date end-date
+        :pool-id pool-id
+        :quantity 1
+        :time-slot {:startTime start-time :endTime end-time}}
+       true])))
+
+(defn- order-success [panel]
+  [:> UI/Components.Design.ConfirmDialog
+   {:shown (boolean (:success? panel))
+    :title (t :!borrow.model-show.order-success-notification/title)
+    :onConfirm #(dispatch [::dismiss-order-success])
+    :dismissible true :closeLabel (t :!borrow.terms.close)
+    :onDismiss #(dispatch [::dismiss-order-success])}
+   [:p.fw-bold (t :!borrow.model-show.order-success-notification/item-was-added)]])
+
+(defn view []
+  (r/with-let [now (r/atom (now-time))
+               timer (js/setInterval #(reset! now (now-time)) 30000)]
+    (let [date @(subscribe [::date])
+          spaces @(subscribe [::spaces])
+          errors @(subscribe [::errors])
+          panel @(subscribe [::model-show/order-panel-data])
+          selection @(subscribe [::selection])
+          locale @(subscribe [::translate/date-locale])
+          today? (= date (today))]
+      [:> UI/Components.Design.PageLayout.ContentContainer {:className "spaces-page"}
+       [:> UI/Components.Design.PageLayout.Header {:title (t :title)}
+        [:p.mt-2.mb-0 (t :intro)]]
+       (if (seq errors)
+         [ui/error-view errors]
+         (when date
+           [:> UI/Components.SpacesCalendar
+            {:dayLabel (-> date df/parseISO (df/format "PPPP" #js {:locale locale}))
+             :spaces (some-> spaces ->js-spaces)
+             :now (when today? @now)
+             :canGoBack (not today?)
+             :onPreviousDay #(dispatch [::change-day -1])
+             :onNextDay #(dispatch [::change-day 1])
+             :onToday #(dispatch [::change-day nil])
+             :onSelect #(let [{:strs [spaceId startTime endTime]} (js->clj %)]
+                          (dispatch [::select {:space-id spaceId
+                                               :start-time startTime
+                                               :end-time endTime}]))
+             ;; the selection stays while its order panel is open
+             :selected (when (:is-open? panel)
+                         (clj->js {:spaceId (:space-id selection)
+                                   :startTime (:start-time selection)
+                                   :endTime (:end-time selection)}))
+             :txt {:previousDay (t :previous-day)
+                   :nextDay (t :next-day)
+                   :today (t :today)
+                   :filter (t :filter)
+                   :all (t :all)
+                   :loading (t :loading)
+                   :noSpaces (t :no-spaces)
+                   :free (t :free)
+                   :busy (t :busy)
+                   :past (t :past)
+                   :closed (t :closed)
+                   :outsideHours (t :outside-hours)
+                   :wholeDaysOnly (t :whole-days-only)
+                   :hint (t :hint)
+                   :hintSelect (t :hint-select)}}]))
+       [order-panel panel]
+       [order-success panel]])
+    (finally (js/clearInterval timer))))

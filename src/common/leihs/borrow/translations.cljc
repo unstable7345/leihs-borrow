@@ -408,7 +408,10 @@
                             :fr-CH "Pools d'inventaire"}
                     :favorite-models {:en-GB "Favorites" :es "Favoritos" :ca "Preferits"
                                       :de-CH "Favoriten"
-                                      :fr-CH "Favoris"}}
+                                      :fr-CH "Favoris"}
+                    :spaces {:en-GB "Spaces" :es "Espacios" :ca "Espais"
+                             :de-CH "Räume"
+                             :fr-CH "Espaces"}}
            :cart-item {:menu-title {:en-GB "Cart" :es "Carrito" :ca "Cistella"
                                     :de-CH "Warenkob"
                                     :fr-CH "Panier"}}
@@ -511,6 +514,27 @@
     :pagination {:load-more {:en-GB "Load more" :es "Cargar más" :ca "Carregar-ne més"
                              :de-CH "Mehr laden"
                              :fr-CH "Charger plus"}}
+    :spaces {:title {:en-GB "Spaces" :es "Espacios" :ca "Espais" :de-CH "Räume" :fr-CH "Espaces"}
+             :intro {:en-GB "When each space is free, without opening them one by one." :es "Cuándo está libre cada espacio, sin tener que entrar en cada uno." :ca "Quan és lliure cada espai, sense haver d'entrar a cadascun." :de-CH "Wann jeder Raum frei ist, ohne jeden einzeln zu öffnen." :fr-CH "Quand chaque espace est libre, sans les ouvrir un par un."}
+             :previous-day {:en-GB "Previous day" :es "Día anterior" :ca "Dia anterior" :de-CH "Vorheriger Tag" :fr-CH "Jour précédent"}
+             :next-day {:en-GB "Next day" :es "Día siguiente" :ca "Dia següent" :de-CH "Nächster Tag" :fr-CH "Jour suivant"}
+             :today {:en-GB "Today" :es "Hoy" :ca "Avui" :de-CH "Heute" :fr-CH "Aujourd'hui"}
+             :filter {:en-GB "Kind of space" :es "Tipo de espacio" :ca "Tipus d'espai" :de-CH "Art des Raums" :fr-CH "Type d'espace"}
+             :all {:en-GB "All" :es "Todos" :ca "Tots" :de-CH "Alle" :fr-CH "Tous"}
+             :loading {:en-GB "Loading the occupancy…" :es "Cargando la ocupación…" :ca "Carregant l'ocupació…" :de-CH "Belegung wird geladen…" :fr-CH "Chargement de l'occupation…"}
+             :no-spaces {:en-GB "There are no spaces you may reserve." :es "No hay espacios que puedas reservar." :ca "No hi ha espais que puguis reservar." :de-CH "Es gibt keine Räume, die du reservieren kannst." :fr-CH "Il n'y a aucun espace que tu peux réserver."}
+             :free {:en-GB "Free" :es "Libre" :ca "Lliure" :de-CH "Frei" :fr-CH "Libre"}
+             :busy {:en-GB "Occupied" :es "Ocupado" :ca "Ocupat" :de-CH "Belegt" :fr-CH "Occupé"}
+             :past {:en-GB "Already over" :es "Ya pasó" :ca "Ja ha passat" :de-CH "Schon vorbei" :fr-CH "Déjà passé"}
+             :closed {:en-GB "Closed" :es "Cerrado" :ca "Tancat" :de-CH "Geschlossen" :fr-CH "Fermé"}
+             :outside-hours {:en-GB "Outside the opening hours" :es "Fuera de horario" :ca "Fora d'horari" :de-CH "Ausserhalb der Öffnungszeiten" :fr-CH "En dehors des horaires"}
+             :whole-days-only {:en-GB "Whole days only" :es "Solo por días" :ca "Només per dies" :de-CH "Nur ganze Tage" :fr-CH "Seulement par jours"}
+             :hint {:en-GB "Tap the name of a space to reserve it." :es "Toca el nombre de un espacio para reservarlo." :ca "Toca el nom d'un espai per reservar-lo." :de-CH "Tippe auf den Namen eines Raums, um ihn zu reservieren." :fr-CH "Touche le nom d'un espace pour le réserver."}
+             :hint-select {:en-GB "Drag over the free times of a space to reserve them (on a phone, tap the time of pick up). Its name opens its page."
+                           :es "Arrastra sobre las horas libres de un espacio para reservarlas (en el móvil, toca la hora de inicio). El nombre abre su ficha."
+                           :ca "Arrossega sobre les hores lliures d'un espai per reservar-les (al mòbil, toca l'hora d'inici). El nom obre la seva fitxa."
+                           :de-CH "Ziehe über die freien Zeiten eines Raums, um sie zu reservieren (auf dem Handy: tippe auf die Abholzeit). Der Name öffnet seine Seite."
+                           :fr-CH "Fais glisser sur les heures libres d'un espace pour les réserver (sur mobile, touche l'heure de retrait). Le nom ouvre sa fiche."}}
     :pools {:title {:en-GB "Inventory Pools" :es "Grupos de inventario" :ca "Grups d'inventari"
                     :de-CH "Inventarparks"
                     :fr-CH "Pools d'inventaire"}

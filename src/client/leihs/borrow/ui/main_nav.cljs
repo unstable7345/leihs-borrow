@@ -112,6 +112,10 @@
              {:href (routing/path-for ::routes/rentals-index)
               :label (reagent/as-element [:<> (t :user/rentals) " " [customer-orders/current-lendings-status-badge true]])
               :selected (some #{handler} [::routes/rentals-index ::routes/rentals-show])}
+             (when (:has-spaces @(subscribe [::current-profile]))
+               {:href (routing/path-for ::routes/spaces-index)
+                :label (t :borrow/spaces)
+                :selected (some #{handler} [::routes/spaces-index])})
              {:href (routing/path-for ::routes/models-favorites)
               :label (t :borrow/favorite-models)
               :selected (some #{handler} [::routes/models-favorites])}

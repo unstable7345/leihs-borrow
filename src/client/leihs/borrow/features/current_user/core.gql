@@ -20,6 +20,7 @@ query getCurrentUser(
         maximumReservationDuration
         hasReservableItems
       }
+      hasSpaces
       suspensions {
         inventoryPool {
           id
@@ -77,6 +78,7 @@ query getCurrentUser(
       maximumReservationDuration
       hasReservableItems
     }
+    hasSpaces
     suspensions {
       inventoryPool {
         id
