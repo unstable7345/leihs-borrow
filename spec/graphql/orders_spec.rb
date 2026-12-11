@@ -198,31 +198,31 @@ describe "orders" do
       expect(Email.find(inventory_pool_id: inventory_pool_1.id,
         to_address: inventory_pool_1.email,
         from_address: inventory_pool_1.email,
-        subject: "[leihs] Order received")).to be
+        subject: "[leihs] New order")).to be
       expect(Email.find(inventory_pool_id: inventory_pool_3.id,
         to_address: inventory_pool_3.email,
         from_address: inventory_pool_3.email,
-        subject: "[leihs] Order received")).to be
+        subject: "[leihs] New order")).to be
 
       expect(Email.find(user_id: user.id,
         to_address: user.email,
         from_address: inventory_pool_1.email,
-        subject: "[leihs] Reservation abgeschickt")).to be
+        subject: "Wir haben Ihre Bestellung erhalten")).to be
       expect(Email.find(user_id: user.id,
         to_address: user.email,
         from_address: inventory_pool_3.email,
-        subject: "[leihs] Reservation abgeschickt")).to be
+        subject: "Wir haben Ihre Bestellung erhalten")).to be
 
-      expect(Email.find(subject: "[leihs] Order received",
+      expect(Email.find(subject: "[leihs] New order",
         inventory_pool_id: inventory_pool_1.id,
         source_pool_id: inventory_pool_1.id)).to be
-      expect(Email.find(subject: "[leihs] Order received",
+      expect(Email.find(subject: "[leihs] New order",
         inventory_pool_id: inventory_pool_3.id,
         source_pool_id: inventory_pool_3.id)).to be
-      expect(Email.find(subject: "[leihs] Reservation abgeschickt",
+      expect(Email.find(subject: "Wir haben Ihre Bestellung erhalten",
         from_address: inventory_pool_1.email,
         source_pool_id: inventory_pool_1.id)).to be
-      expect(Email.find(subject: "[leihs] Reservation abgeschickt",
+      expect(Email.find(subject: "Wir haben Ihre Bestellung erhalten",
         from_address: inventory_pool_3.email,
         source_pool_id: inventory_pool_3.id)).to be
     end
@@ -369,7 +369,7 @@ describe "orders" do
 
       result = query(q, user.id, vars).deep_symbolize_keys
       expect(result[:errors].map { |e| e[:message] })
-        .to include "Some pool orders don't have submitted state."
+        .to include "Only orders in approval or approved can be canceled."
     end
   end
 
