@@ -552,6 +552,9 @@
   }
 
   &__grid {
+    // dragging over the times selects them, not their text
+    user-select: none;
+    -webkit-user-select: none;
     display: grid;
     position: relative;
     min-width: min-content;
@@ -666,6 +669,26 @@
   &__info {
     font-weight: normal;
     font-size: 0.75rem;
+  }
+
+  // free times of a space that can be selected (dragging or tapping)
+  &__pick {
+    cursor: cell;
+    // a touch on it may still scroll the calendar
+    touch-action: pan-x pan-y;
+    &:hover {
+      background-color: rgba(var(--bs-primary-rgb), 0.04);
+    }
+  }
+
+  &__block--selection {
+    z-index: 2;
+    padding: 0.125rem 0.375rem;
+    pointer-events: none;
+    background-color: rgba(var(--bs-primary-rgb), 0.2);
+    border: 2px solid var(--bs-primary);
+    color: var(--bs-primary-text-emphasis);
+    font-weight: $font-weight-bold;
   }
 
   &__now {

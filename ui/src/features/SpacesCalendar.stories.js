@@ -22,7 +22,9 @@ const txt = {
   closed: 'Cerrado',
   outsideHours: 'Fuera de horario',
   wholeDaysOnly: 'Solo por días',
-  hint: 'Toca el nombre de un espacio para reservarlo.'
+  hint: 'Toca el nombre de un espacio para reservarlo.',
+  hintSelect:
+    'Arrastra sobre las horas libres de un espacio para reservarlas (en el móvil, toca la hora de inicio). El nombre abre su ficha.'
 }
 
 // steps of 30 minutes from 09:00 to 21:00, occupied within the given [from, to) times
@@ -54,10 +56,11 @@ const sampleSpaces = [
   { id: 'sc', name: 'Sala de Control', categoryName: 'Salas', steps: steps(['09:30', '21:00']) },
   { id: 'sg', name: 'Sala de Grabación', categoryName: 'Salas', steps: steps(['09:30', '21:00']) },
   { id: 'pl', name: 'Plató', categoryName: 'Salas', closed: true, closedInfo: 'Mantenimiento' }
-].map(s => ({ ...s, href: '#' }))
+].map(s => ({ ...s, href: '#', maxHours: 4 }))
 
 export const spacesCalendar = () => {
   const [offset, setOffset] = useState(0)
+  const [selected, setSelected] = useState(null)
   return (
     <SpacesCalendar
       dayLabel={offset === 0 ? 'viernes, 11 de diciembre de 2026' : `+${offset} días`}
@@ -67,6 +70,11 @@ export const spacesCalendar = () => {
       onPreviousDay={() => setOffset(offset - 1)}
       onNextDay={() => setOffset(offset + 1)}
       onToday={() => setOffset(0)}
+      onSelect={selection => {
+        action('select')(selection)
+        setSelected(selection)
+      }}
+      selected={selected}
       txt={txt}
     />
   )

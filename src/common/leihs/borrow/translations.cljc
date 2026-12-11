@@ -529,7 +529,12 @@
              :closed {:en-GB "Closed" :es "Cerrado" :ca "Tancat" :de-CH "Geschlossen" :fr-CH "Fermé"}
              :outside-hours {:en-GB "Outside the opening hours" :es "Fuera de horario" :ca "Fora d'horari" :de-CH "Ausserhalb der Öffnungszeiten" :fr-CH "En dehors des horaires"}
              :whole-days-only {:en-GB "Whole days only" :es "Solo por días" :ca "Només per dies" :de-CH "Nur ganze Tage" :fr-CH "Seulement par jours"}
-             :hint {:en-GB "Tap the name of a space to reserve it." :es "Toca el nombre de un espacio para reservarlo." :ca "Toca el nom d'un espai per reservar-lo." :de-CH "Tippe auf den Namen eines Raums, um ihn zu reservieren." :fr-CH "Touche le nom d'un espace pour le réserver."}}
+             :hint {:en-GB "Tap the name of a space to reserve it." :es "Toca el nombre de un espacio para reservarlo." :ca "Toca el nom d'un espai per reservar-lo." :de-CH "Tippe auf den Namen eines Raums, um ihn zu reservieren." :fr-CH "Touche le nom d'un espace pour le réserver."}
+             :hint-select {:en-GB "Drag over the free times of a space to reserve them (on a phone, tap the time of pick up). Its name opens its page."
+                           :es "Arrastra sobre las horas libres de un espacio para reservarlas (en el móvil, toca la hora de inicio). El nombre abre su ficha."
+                           :ca "Arrossega sobre les hores lliures d'un espai per reservar-les (al mòbil, toca l'hora d'inici). El nom obre la seva fitxa."
+                           :de-CH "Ziehe über die freien Zeiten eines Raums, um sie zu reservieren (auf dem Handy: tippe auf die Abholzeit). Der Name öffnet seine Seite."
+                           :fr-CH "Fais glisser sur les heures libres d'un espace pour les réserver (sur mobile, touche l'heure de retrait). Le nom ouvre sa fiche."}}
     :pools {:title {:en-GB "Inventory Pools" :es "Grupos de inventario" :ca "Grups d'inventari"
                     :de-CH "Inventarparks"
                     :fr-CH "Pools d'inventaire"}

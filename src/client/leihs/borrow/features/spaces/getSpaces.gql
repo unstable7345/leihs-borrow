@@ -9,6 +9,9 @@ query getSpaces($userId: UUID, $date: Date!) {
     inventoryPool {
       id
       name
+      hourlyReservations
+      isMemberOfAGroup
+      maxReservationHours
     }
     day(date: $date) {
       closed

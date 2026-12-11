@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import PropTypes from 'prop-types'
 import cx from 'classnames'
 
@@ -6,32 +6,65 @@ import cx from 'classnames'
 // calendar: one column per space, one row per step of 30 minutes. Occupied
 // steps in a row are one block that only says "occupied", nothing about who
 // reserved.
+//
+// With onSelect, free times of a space can be selected to reserve them: by
+// dragging over them with the mouse, or by tapping (or clicking) the time of
+// pick up (one hour then). The selection stops at the first time that is
+// not free and at the longest reservation allowed (maxHours of the space).
 
 const minutes = time => {
   const [h, m] = time.split(':').map(Number)
   return h * 60 + m
 }
 
-// Consecutive steps of a space in the same state, as {state, from, to} with
-// the indices of the rows (to excluded). Free steps already over are "past";
-// an occupied block stays one block over the current time.
-const runsOf = (space, rows, now) => {
+// The state of each row for a space: free, busy, past (free steps already
+// over) or none (outside the hours of its pool).
+const statesOf = (space, rows, now) => {
   const stepsByStart = Object.fromEntries((space.steps || []).map(s => [s.startTime, s]))
-  const stateOf = row => {
+  return rows.map(row => {
     const step = stepsByStart[row.startTime]
     if (!step) return 'none'
     if (step.quantity < 1) return 'busy'
     if (now && minutes(step.endTime) <= minutes(now)) return 'past'
     return 'free'
-  }
+  })
+}
+
+// Consecutive rows in the same state, as {state, from, to} with the indices
+// of the rows (to excluded). An occupied block stays one block over the
+// current time.
+const runsOf = states => {
   const runs = []
-  rows.forEach((row, i) => {
-    const state = stateOf(row)
+  states.forEach((state, i) => {
     const last = runs[runs.length - 1]
     if (last && last.state === state) last.to = i + 1
     else runs.push({ state, from: i, to: i + 1 })
   })
   return runs
+}
+
+// The free rows from anchor towards target, as {from, to} (to excluded):
+// null when the anchor is not free. Stops before the first row that is not
+// free and at maxSteps rows.
+const freeRange = (states, anchor, target, maxSteps) => {
+  if (states[anchor] !== 'free') return null
+  const dir = target >= anchor ? 1 : -1
+  let end = anchor
+  while (
+    end !== target &&
+    states[end + dir] === 'free' &&
+    (!maxSteps || Math.abs(end + dir - anchor) + 1 <= maxSteps)
+  ) {
+    end += dir
+  }
+  return { from: Math.min(anchor, end), to: Math.max(anchor, end) + 1 }
+}
+
+// The row under the pointer in a column spanning all rows.
+const rowAt = (event, element, rowCount) => {
+  const rect = element.getBoundingClientRect()
+  const i = Math.floor(((event.clientY - rect.top) / rect.height) * rowCount)
+  return Math.min(Math.max(i, 0), rowCount - 1)
 }
 
 // Every step of the day of any space, in order (pools may have other hours).
@@ -50,9 +83,14 @@ const SpacesCalendar = ({
   onToday,
   canGoBack = true,
   canGoForward = true,
+  onSelect,
+  selected,
   txt
 }) => {
   const [category, setCategory] = useState(null)
+  // while selecting: {spaceId, anchor, target, touch}
+  const [drag, setDrag] = useState(null)
+  useEffect(() => setDrag(null), [dayLabel])
 
   const categories = spaces ? [...new Set(spaces.map(s => s.categoryName).filter(Boolean))] : []
   const shown = spaces ? spaces.filter(s => !category || s.categoryName === category) : []
@@ -62,6 +100,66 @@ const SpacesCalendar = ({
     ? rows.findIndex(r => minutes(r.startTime) <= minutes(now) && minutes(now) < minutes(r.endTime))
     : -1
   const nowOffset = nowRow >= 0 ? (minutes(now) - minutes(rows[nowRow].startTime)) / 30 : 0
+
+  const bookable = space =>
+    !!onSelect && space.bookable !== false && !space.closed && !!space.steps && space.steps.length > 0
+  const anyBookable = shown.some(bookable)
+  const maxStepsOf = space => (space.maxHours ? space.maxHours * 2 : null)
+
+  // The range being selected, or the one selected before (rows as indices)
+  const selection = (() => {
+    if (drag) {
+      const space = shown.find(s => s.id === drag.spaceId)
+      if (!space) return null
+      const range = freeRange(statesOf(space, rows, now), drag.anchor, drag.target, maxStepsOf(space))
+      return range && { space, ...range }
+    }
+    if (selected) {
+      const space = shown.find(s => s.id === selected.spaceId)
+      const from = rows.findIndex(r => r.startTime === selected.startTime)
+      const last = rows.findIndex(r => r.endTime === selected.endTime)
+      return space && from >= 0 && last >= from ? { space, from, to: last + 1 } : null
+    }
+    return null
+  })()
+
+  const finish = (space, range) => {
+    setDrag(null)
+    if (range) {
+      onSelect({ spaceId: space.id, startTime: rows[range.from].startTime, endTime: rows[range.to - 1].endTime })
+    }
+  }
+
+  const pickHandlers = space => {
+    const states = () => statesOf(space, rows, now)
+    return {
+      onPointerDown: e => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return
+        const row = rowAt(e, e.currentTarget, rows.length)
+        if (states()[row] !== 'free') return
+        const touch = e.pointerType === 'touch'
+        // a touch may still become a scroll (pointercancel); the mouse drags
+        if (!touch) {
+          e.preventDefault()
+          e.currentTarget.setPointerCapture(e.pointerId)
+        }
+        setDrag({ spaceId: space.id, anchor: row, target: row, touch })
+      },
+      onPointerMove: e => {
+        if (!drag || drag.spaceId !== space.id || drag.touch) return
+        const row = rowAt(e, e.currentTarget, rows.length)
+        if (row !== drag.target) setDrag({ ...drag, target: row })
+      },
+      onPointerUp: () => {
+        if (!drag || drag.spaceId !== space.id) return
+        // tapped or clicked without dragging: one hour from that time (or
+        // what is free of it)
+        const target = drag.touch || drag.target === drag.anchor ? drag.anchor + 1 : drag.target
+        finish(space, freeRange(states(), drag.anchor, target, maxStepsOf(space)))
+      },
+      onPointerCancel: () => setDrag(null)
+    }
+  }
 
   return (
     <div className="spaces-calendar">
@@ -177,7 +275,7 @@ const SpacesCalendar = ({
                     </div>
                   )
                 }
-                return runsOf(space, rows, now)
+                const blocks = runsOf(statesOf(space, rows, now))
                   .filter(run => run.state !== 'free')
                   .map(run => {
                     const from = rows[run.from].startTime
@@ -204,7 +302,33 @@ const SpacesCalendar = ({
                       </div>
                     )
                   })
+                return (
+                  <React.Fragment key={space.id}>
+                    {bookable(space) && (
+                      <div
+                        className="spaces-calendar__pick"
+                        style={{ gridRow: `2 / ${rows.length + 2}`, gridColumn: column }}
+                        {...pickHandlers(space)}
+                      />
+                    )}
+                    {blocks}
+                  </React.Fragment>
+                )
               })}
+
+              {selection && (
+                <div
+                  className="spaces-calendar__block spaces-calendar__block--selection"
+                  style={{
+                    gridRow: `${selection.from + 2} / ${selection.to + 2}`,
+                    gridColumn: shown.indexOf(selection.space) + 2
+                  }}
+                >
+                  <span>
+                    {rows[selection.from].startTime}–{rows[selection.to - 1].endTime}
+                  </span>
+                </div>
+              )}
 
               {nowRow >= 0 && (
                 <div
@@ -232,7 +356,7 @@ const SpacesCalendar = ({
               <i className="spaces-calendar__swatch spaces-calendar__swatch--closed" /> {txt.closed}
             </span>
           </div>
-          <p className="spaces-calendar__hint">{txt.hint}</p>
+          <p className="spaces-calendar__hint">{anyBookable ? txt.hintSelect : txt.hint}</p>
         </>
       )}
     </div>
@@ -252,6 +376,10 @@ SpacesCalendar.propTypes = {
       href: PropTypes.string,
       closed: PropTypes.bool,
       closedInfo: PropTypes.string,
+      /** false when the user may not reserve it by the hour (e.g. not in a group of its pool) */
+      bookable: PropTypes.bool,
+      /** the longest reservation the user may make, in hours (null: no limit) */
+      maxHours: PropTypes.number,
       steps: PropTypes.arrayOf(
         PropTypes.shape({
           startTime: PropTypes.string.isRequired,
@@ -268,6 +396,14 @@ SpacesCalendar.propTypes = {
   onToday: PropTypes.func,
   canGoBack: PropTypes.bool,
   canGoForward: PropTypes.bool,
+  /** called with {spaceId, startTime, endTime} when free times of a space were selected */
+  onSelect: PropTypes.func,
+  /** the selection to keep showing, e.g. while the reservation is being made */
+  selected: PropTypes.shape({
+    spaceId: PropTypes.string.isRequired,
+    startTime: PropTypes.string.isRequired,
+    endTime: PropTypes.string.isRequired
+  }),
   txt: PropTypes.shape({
     previousDay: PropTypes.string,
     nextDay: PropTypes.string,
@@ -282,7 +418,8 @@ SpacesCalendar.propTypes = {
     closed: PropTypes.string,
     outsideHours: PropTypes.string,
     wholeDaysOnly: PropTypes.string,
-    hint: PropTypes.string
+    hint: PropTypes.string,
+    hintSelect: PropTypes.string
   }).isRequired
 }
 
