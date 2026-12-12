@@ -144,8 +144,7 @@
           locale @(subscribe [::translate/date-locale])
           today? (= date (today))]
       [:> UI/Components.Design.PageLayout.ContentContainer {:className "spaces-page"}
-       [:> UI/Components.Design.PageLayout.Header {:title (t :title)}
-        [:p.mt-2.mb-0 (t :intro)]]
+       [:> UI/Components.Design.PageLayout.Header {:title (t :title)}]
        (if (seq errors)
          [ui/error-view errors]
          (when date

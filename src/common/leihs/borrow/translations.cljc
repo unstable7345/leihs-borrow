@@ -515,7 +515,6 @@
                              :de-CH "Mehr laden"
                              :fr-CH "Charger plus"}}
     :spaces {:title {:en-GB "Spaces" :es "Espacios" :ca "Espais" :de-CH "Räume" :fr-CH "Espaces"}
-             :intro {:en-GB "When each space is free, without opening them one by one." :es "Cuándo está libre cada espacio, sin tener que entrar en cada uno." :ca "Quan és lliure cada espai, sense haver d'entrar a cadascun." :de-CH "Wann jeder Raum frei ist, ohne jeden einzeln zu öffnen." :fr-CH "Quand chaque espace est libre, sans les ouvrir un par un."}
              :previous-day {:en-GB "Previous day" :es "Día anterior" :ca "Dia anterior" :de-CH "Vorheriger Tag" :fr-CH "Jour précédent"}
              :next-day {:en-GB "Next day" :es "Día siguiente" :ca "Dia següent" :de-CH "Nächster Tag" :fr-CH "Jour suivant"}
              :today {:en-GB "Today" :es "Hoy" :ca "Avui" :de-CH "Heute" :fr-CH "Aujourd'hui"}
