@@ -205,6 +205,9 @@
                             :description {:type String}
                             :isReservable {:type (non-null Boolean)
                                            :resolve :is-reservable-model}
+                            :isSpace {:type (non-null Boolean)
+                                      :description "A model of a category with an Outlook calendar: its reservations may have guests."
+                                      :resolve :is-space-model}
                             :isFavorited {:type (non-null Boolean)
                                           :resolve :is-favorited-model}
                             :availability {:args {:inventoryPoolIds {:type (list (non-null :UUID))}
@@ -260,6 +263,9 @@
            :OccupancyStep {:fields {:startTime {:type (non-null :Time)}
                                     :endTime {:type (non-null :Time)}
                                     :quantity {:type (non-null Int)}}}
+           :GuestCandidate {:description "Someone with a leihs account who can be invited to a space reservation."
+                            :fields {:email {:type (non-null String)}
+                                     :name {:type String}}}
            :Space {:description "A space (buc, room...): a model of a category with an Outlook calendar in admin, in a pool where the user may reserve it."
                    :fields {:id {:type (non-null String)}
                             :name {:type (non-null String)}
@@ -525,6 +531,11 @@
                             :args {:userId {:type :UUID}
                                    :orderBy {:type (list :InventoryPoolsOrderByInput)}}
                             :type (list :InventoryPool)}
+           :guestCandidates {:resolve :guest-candidates
+                             :args {:searchTerm {:type (non-null String)}
+                                    :userId {:type :UUID}}
+                             :description "People with a leihs account whose name or email has every word of the search term, to invite to a space reservation."
+                             :type (non-null (list (non-null :GuestCandidate)))}
            :spaces {:resolve :spaces
                     :args {:userId {:type :UUID}}
                     :description "The spaces the user may reserve, by category and name."
@@ -575,6 +586,8 @@
                                   :title {:type (non-null :NonEmptyText)}
                                   :contactDetails {:type String}
                                   :lendingTermsAccepted {:type Boolean}
+                                  :guestEmails {:type (list (non-null String))
+                                                :description "People invited to the Outlook event of each space of the order: emails of leihs accounts or of the same domain as the person who orders."}
                                   :userId {:type :UUID}}
                            :resolve :submit-order
                            :type (non-null :Rental)}

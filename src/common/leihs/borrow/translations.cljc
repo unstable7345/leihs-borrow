@@ -977,6 +977,14 @@
                                      :contact-details-hint {:en-GB "The indication of a telephone number is recommended" :es "Se recomienda indicar un número de teléfono" :ca "Es recomana indicar un número de telèfon"
                                                             :de-CH "Die Angabe einer Telefonnummer ist empfohlen"
                                                             :fr-CH "L'indication d'un numéro de téléphone est recommandée"}
+                                     :guests {:en-GB "Guests" :es "Invitados" :ca "Convidats" :de-CH "Gäste" :fr-CH "Invités"}
+                                     :guests-placeholder {:en-GB "Name or email" :es "Nombre o correo" :ca "Nom o correu" :de-CH "Name oder E-Mail" :fr-CH "Nom ou e-mail"}
+                                     :guests-hint {:en-GB "They receive the invitation to the calendar event of the space"
+                                                   :es "Reciben la invitación al evento del calendario del espacio"
+                                                   :ca "Reben la invitació a l'esdeveniment del calendari de l'espai"
+                                                   :de-CH "Sie erhalten die Einladung zum Kalendertermin des Raums"
+                                                   :fr-CH "Ils reçoivent l'invitation à l'événement du calendrier de l'espace"}
+                                     :guests-remove {:en-GB "Remove" :es "Quitar" :ca "Treure" :de-CH "Entfernen" :fr-CH "Retirer"}
                                      :lending-terms {:en-GB "Lending terms" :es "Condiciones de préstamo" :ca "Condicions de préstec" :de-CH "Ausleihbedingungen" :fr-CH "Conditions de prêt"}
                                      :i-accept {:en-GB "I accept the lending terms" :es "Acepto las condiciones de préstamo" :ca "Accepto les condicions de préstec"
                                                 :de-CH "Ich akzeptiere die Ausleihbedingungen"

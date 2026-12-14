@@ -1,0 +1,6 @@
+query getGuestCandidates($searchTerm: String!, $userId: UUID) {
+  guestCandidates(searchTerm: $searchTerm, userId: $userId) {
+    email
+    name
+  }
+}

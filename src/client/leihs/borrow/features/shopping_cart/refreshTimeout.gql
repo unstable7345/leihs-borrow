@@ -12,6 +12,7 @@ mutation refreshTimeout($userId: UUID) {
         model {
           id
           name
+          isSpace
           images {
             id
             imageUrl

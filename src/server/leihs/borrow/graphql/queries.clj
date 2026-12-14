@@ -17,6 +17,7 @@
    [leihs.borrow.resources.orders :as orders]
    [leihs.borrow.resources.properties :as properties]
    [leihs.borrow.resources.reservations :as reservations]
+   [leihs.borrow.resources.guests :as guests]
    [leihs.borrow.resources.spaces :as spaces]
    [leihs.borrow.resources.suspensions :as suspensions]
    [leihs.borrow.resources.users :as users]
@@ -56,6 +57,8 @@
    :inventory-pools inventory-pools/get-multiple
    :is-favorited-model models/favorited?
    :is-reservable-model models/reservable?
+   :is-space-model guests/space?
+   :guest-candidates guests/candidates
    :item items/get-one
    :language languages/get-one
    :languages languages/get-multiple

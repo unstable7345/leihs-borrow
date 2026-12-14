@@ -9,6 +9,7 @@
    [leihs.borrow.features.current-user.core :as current-user]
    [leihs.borrow.features.customer-orders.core :as rentals]
    [leihs.borrow.features.model-show.availability :as availability]
+   [leihs.borrow.features.shopping-cart.guests :as guests]
    [leihs.borrow.features.shopping-cart.timeout :as timeout]
    [leihs.borrow.lib.errors :as errors]
    [leihs.borrow.lib.form-helpers :refer [UiTextarea]]
@@ -266,7 +267,11 @@
    (let [settings-data (get-in db [:ls ::settings])
          settings {:show-contact-details? (:show-contact-details-on-customer-order settings-data)
                    :show-lending-terms-acceptance? (:lending-terms-acceptance-required-for-order settings-data)
-                   :lending-terms-url (:lending-terms-url settings-data)}]
+                   :lending-terms-url (:lending-terms-url settings-data)
+                   ;; Spaces have a calendar event, to which guests can be invited.
+                   :show-guests? (->> (get-in db [:ls ::data :reservations])
+                                      (some #(get-in % [:model :is-space]))
+                                      boolean)}]
      (assoc-in db [::data :order-dialog] (merge {:show true} settings)))))
 
 (reg-event-db
@@ -634,6 +639,7 @@
         title-purpose-linked? (reagent/atom true)
         contact-details (reagent/atom {:value ""})
         lending-terms-accepted (reagent/atom {:value false})
+        guest-list (reagent/atom [])
         form-validated? (reagent/atom false)]
     (fn []
       (let [dialog-data @(subscribe [::order-dialog-data])
@@ -654,7 +660,8 @@
                                       {:purpose (:value @purpose)
                                        :title (:value @title)
                                        :contactDetails (when (:show-contact-details? dialog-data) (:value @contact-details))
-                                       :lendingTermsAccepted (when (:show-lending-terms-acceptance? dialog-data) (:value @lending-terms-accepted))}])))
+                                       :lendingTermsAccepted (when (:show-lending-terms-acceptance? dialog-data) (:value @lending-terms-accepted))
+                                       :guestEmails (when (:show-guests? dialog-data) (mapv :email @guest-list))}])))
             :no-validate true
             :auto-complete :off
             :id :the-form
@@ -695,6 +702,10 @@
                             (reset! title-purpose-linked? false))
                :on-blur #(swap! purpose assoc :was-validated true)}]
              [:> UI/Components.Design.InfoMessage {:class "mt-2"} (t :confirm-dialog/purpose-hint)]]
+            (when (:show-guests? dialog-data)
+              [:> UI/Components.Design.Section
+               {:title (t :confirm-dialog/guests)}
+               [guests/guests-field guest-list]])
             (when (:show-contact-details? dialog-data)
               [:> UI/Components.Design.Section
                {:title (t :confirm-dialog/contact-details)

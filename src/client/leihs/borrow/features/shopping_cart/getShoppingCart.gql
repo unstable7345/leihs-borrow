@@ -13,6 +13,7 @@ query getShoppingCart($userId: UUID) {
           model {
             id
             name
+            isSpace
             images {
               id
               imageUrl

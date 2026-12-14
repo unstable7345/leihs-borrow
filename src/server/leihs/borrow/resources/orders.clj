@@ -10,6 +10,7 @@
             [leihs.borrow.graphql.target-user :as target-user]
             [leihs.borrow.mails :as mails]
             [leihs.borrow.resources.delegations :as delegations]
+            [leihs.borrow.resources.guests :as guests]
             [leihs.borrow.resources.helpers :as helpers]
             [leihs.borrow.resources.reservations :as rs]
             [leihs.borrow.time :as time :refer [past-date?]]
@@ -375,9 +376,10 @@
     :request
     user-id ::target-user/id
     :as context}
-   {:keys [purpose title contact-details lending-terms-accepted]}
+   {:keys [purpose title contact-details lending-terms-accepted guest-emails]}
    _]
-  (let [reservations (rs/unsubmitted tx user-id)]
+  (let [reservations (rs/unsubmitted tx user-id)
+        guest-emails (guests/normalize! tx auth-entity-id guest-emails)]
     (when (empty? reservations)
       (throw (ex-info "User does not have any unsubmitted reservations." {})))
     (when-not (empty? (rs/with-invalid-availability context reservations))
@@ -432,6 +434,7 @@
                      (if approved?
                        (mails/send-approved tx order settings)
                        (mails/send-submitted tx order settings)))))))
+      (guests/save! tx uuid guest-emails)
       (get-one-by-id tx user-id uuid))))
 
 ;; A customer can cancel an order while it waits for approval and also once it

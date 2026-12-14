@@ -29,6 +29,7 @@ mutation updateReservations(
     model {
       id
       name
+      isSpace
       images {
         id
         imageUrl
