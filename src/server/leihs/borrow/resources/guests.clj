@@ -56,7 +56,11 @@
                     WHERE users.account_enabled
                       AND users.delegator_user_id IS NULL
                       AND nullif(btrim(users.email), '') IS NOT NULL
-                      AND users.id <> ?"
+                      AND users.id <> ?
+                      -- The mailboxes of the calendars organize the events: never guests.
+                      AND lower(btrim(users.email)) NOT IN (
+                        SELECT lower(btrim(outlook_calendar)) FROM model_groups
+                        WHERE outlook_calendar IS NOT NULL)"
                    (apply str (repeat (count words)
                                       " AND unaccent(concat_ws(' ', users.firstname, users.lastname, users.email))
                                           ILIKE unaccent('%' || ? || '%')"))
@@ -74,7 +78,8 @@
   without the person who reserves. Throws unless every email is valid and is
   either the email of a leihs account or of the same domain as the email of
   the person who reserves, so the calendar mailbox never sends invitations
-  to anyone outside."
+  to anyone outside. The mailbox of a calendar is never a guest: it is the
+  organizer of the events."
   [tx booker-id emails]
   (let [booker-email (some-> (jdbc-query tx ["SELECT email FROM users WHERE id = ?" booker-id])
                              first :email string/trim string/lower-case)
@@ -86,6 +91,12 @@
                     vec)]
     (when-let [invalid (first (remove #(re-matches email-pattern %) emails))]
       (throw (ex-info (str "Not a valid email for a guest: " invalid) {})))
+    (when-let [mailbox (->> (jdbc-query tx ["SELECT DISTINCT lower(btrim(outlook_calendar)) AS mailbox
+                                             FROM model_groups WHERE outlook_calendar IS NOT NULL"])
+                            (map :mailbox)
+                            set
+                            (#(some % emails)))]
+      (throw (ex-info (str "The mailbox of the calendars cannot be a guest: " mailbox) {})))
     (when (> (count emails) max-guests)
       (throw (ex-info (str "At most " max-guests " guests.") {})))
     (when (seq emails)

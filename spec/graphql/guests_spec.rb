@@ -12,6 +12,9 @@ describe "guests of a space reservation" do
   let!(:outsider) do
     FactoryBot.create(:user, firstname: "Pere", lastname: "Extern", email: "pere@other.example")
   end
+  let!(:mailbox) do
+    FactoryBot.create(:user, firstname: "Sonido", lastname: "Espacios", email: "so@enti.example")
+  end
   let!(:disabled) do
     FactoryBot.create(:user, firstname: "Quim", lastname: "Baixa", email: "quim@enti.example",
       account_enabled: false)
@@ -30,7 +33,7 @@ describe "guests of a space reservation" do
     FactoryBot.create(:direct_access_right, inventory_pool: pool, user: user)
     spaces = FactoryBot.create(:category, name: "Espacios",
       children: [FactoryBot.create(:category, name: "Aulas", direct_models: [auditorio])])
-    spaces.update(outlook_calendar: "so@example.com")
+    spaces.update(outlook_calendar: "so@enti.example")
     FactoryBot.create(:category, name: "Cameras", direct_models: [camera])
   end
 
@@ -56,6 +59,7 @@ describe "guests of a space reservation" do
     expect(candidates("ana.puig")).to eq []
     expect(candidates("q")).to eq []
     expect(candidates("%")).to eq []
+    expect(candidates("sonido")).to eq []
   end
 
   it "tells the cart which models are spaces" do
@@ -117,6 +121,12 @@ describe "guests of a space reservation" do
       expect(result[:errors].map { |e| e[:message] }.join)
         .to include "A guest must have a leihs account or an email of your own domain: someone@gmail.example"
       expect(database[:reservations].where(id: space_reservation.id).get(:status)).to eq "unsubmitted"
+    end
+
+    it "refuses the mailbox of the calendars, which organizes the events" do
+      result = query(submit, user.id, {guestEmails: ["SO@enti.example"]})
+      expect(result[:errors].map { |e| e[:message] }.join)
+        .to include "The mailbox of the calendars cannot be a guest: so@enti.example"
     end
 
     it "refuses something that is not an email" do
