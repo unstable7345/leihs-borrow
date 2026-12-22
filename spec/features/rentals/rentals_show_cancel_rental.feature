@@ -40,11 +40,11 @@ Feature: Rentals - Show - Cancel rental
   Scenario: Where cancelling is not possible
     Given a customer order with title "Order 1" and the following reservations exists for the user:
       | user | quantity | model       | pool   | relative-start-date | relative-end-date  | state    |
-      | user | 1        | Tripod      | Pool A | ${Date.tomorrow}    | ${2.days.from_now} | approved |
-      | user | 1        | DSLR Camera | Pool A | ${Date.tomorrow}    | ${2.days.from_now} | approved |
+      | user | 1        | Tripod      | Pool A | ${Date.tomorrow}    | ${2.days.from_now} | rejected |
+      | user | 1        | DSLR Camera | Pool A | ${Date.tomorrow}    | ${2.days.from_now} | rejected |
 
     When I log in as the user
-    And I visit "/borrow/rentals/?tab=open-orders"
+    And I visit "/borrow/rentals/?tab=closed-orders"
     And I click on the card with title "Order 1"
 
     Then I see the page title "Order 1"

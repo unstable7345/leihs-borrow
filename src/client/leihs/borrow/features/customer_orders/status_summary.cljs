@@ -7,7 +7,9 @@
 (set-default-translate-path :borrow.rentals)
 
 (defn status-summary [rental small]
-  (let [initial-total-count (-> rental :total-quantity)
+  (let [canceled-count (-> rental :canceled-quantity)
+        ;; what was canceled is out of the process
+        initial-total-count (- (:total-quantity rental) canceled-count)
         canceled? (-> rental :fulfillment-states (= ["CANCELED"]))
 
         approved-count (-> rental :approve-fulfillment :fulfilled-quantity)
@@ -27,6 +29,12 @@
         :title (t (str :fulfillment-state-label.CANCELED))}]
 
       [:div.d-grid.gap-2
+
+       (when (> canceled-count 0)
+         [:> UI/Components.Design.ProgressInfo
+          {:small small
+           :title (t :fulfillment-state-label.PARTLY-CANCELED)
+           :info (t :fulfillment-state.summary-line.CANCELED {:count canceled-count})}])
 
        ; Process 1: Approval
        (let [total-count initial-total-count

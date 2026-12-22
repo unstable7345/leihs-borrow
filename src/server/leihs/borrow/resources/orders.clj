@@ -141,6 +141,17 @@
            (map :quantity)
            (apply +))))
 
+(defn canceled-rental-quantity
+  [{{tx :tx} :request} _ {:keys [reservation-ids]}]
+  (-> (sql/select :*)
+      (sql/from :reservations)
+      (sql/where [:in :id reservation-ids])
+      (sql/where [:= :status "canceled"])
+      sql-format
+      (->> (jdbc-query tx)
+           (map :quantity)
+           (apply +))))
+
 (defn pool-order-row [row]
   (update row :state upper-case))
 
@@ -437,45 +448,73 @@
       (guests/save! tx uuid guest-emails)
       (get-one-by-id tx user-id uuid))))
 
-;; A customer can cancel an order while it waits for approval and also once it
-;; is approved, as long as nothing of it has been handed over yet and it has
-;; not expired. Canceling frees the items assigned to it; the pools that had
-;; approved it get a notification so nobody prepares the material.
+;; Cancels the given reservations of an order of a pool and returns the order
+;; that holds them, now canceled. An order can't mix canceled reservations with
+;; others (check_item_line_state_consistency), so when part of it stays, the
+;; canceled ones go to an order of their own within the same customer order.
+(defn- cancel-in-pool-order [tx pool-order reservations partial?]
+  (let [canceled-order (if partial?
+                         (-> (sql/insert-into :orders)
+                             (sql/values [(-> pool-order
+                                              (select-keys [:user_id :inventory_pool_id :purpose
+                                                            :customer_order_id :lending_terms_accepted
+                                                            :created_at])
+                                              (assoc :state "canceled"))])
+                             (sql/returning :*)
+                             sql-format
+                             (->> (jdbc-query tx))
+                             first)
+                         pool-order)]
+    (-> (sql/update :reservations)
+        (sql/set {:status "canceled" :item_id nil :order_id (:id canceled-order)})
+        (sql/where [:in :id (map :id reservations)])
+        sql-format
+        (->> (jdbc/execute! tx)))
+    (when-not partial?
+      (-> (sql/update :orders)
+          (sql/set {:state "canceled"})
+          (sql/where [:= :id (:id pool-order)])
+          sql-format
+          (->> (jdbc/execute! tx))))
+    canceled-order))
+
+;; A customer can cancel what is pending of an order: the reservations in
+;; approval or approved which have not been handed over nor expired. The rest
+;; of the order (handed over, returned, rejected, expired) stays as it is.
+;; Canceling frees the items assigned; the pools that had approved them get a
+;; notification so nobody prepares the material.
 (defn cancel
   [{{tx :tx settings :settings after-tx-hooks* :after-tx-hooks*} :request
     user-id ::target-user/id}
    {:keys [id]} _]
   (let [customer-order (get-one-by-id tx user-id id)
         pool-orders (pool-orders tx id)
+        ;; locked, so a hand over at the same time can't be canceled
         reservations (when (seq pool-orders)
-                       (-> (sql/select :status :end_date)
+                       (-> (sql/select :id :order_id :status :end_date)
                            (sql/from :reservations)
                            (sql/where [:in :order_id (map :id pool-orders)])
+                           (sql/order-by :id)
+                           (sql/for :update)
                            sql-format
-                           (->> (jdbc-query tx))))]
+                           (->> (jdbc-query tx))))
+        pending? #(and (contains? #{"submitted" "approved"} (:status %))
+                       (not (past-date? (:end_date %))))]
     (when-not (:is_customer_order customer-order)
       (throw (ex-info "The order is not a customer order." {})))
-    (when-not (->> pool-orders (map :state) (every? #{"submitted" "approved"}))
-      (throw (ex-info "Only orders in approval or approved can be canceled." {})))
-    (when-not (->> reservations (map :status) (every? #{"submitted" "approved"}))
-      (throw (ex-info "Part of the order has already been handed over." {})))
-    (when (some #(past-date? (:end_date %)) reservations)
-      (throw (ex-info "The order has expired." {})))
-    (-> (sql/update :reservations)
-        (sql/set {:status "canceled" :item_id nil})
-        (sql/where [:in :order_id (map :id pool-orders)])
-        sql-format
-        (->> (jdbc/execute! tx)))
-    (doseq [order (filter #(= "approved" (:state %)) pool-orders)]
-      (swap! after-tx-hooks* conj
-             (fn [_ _]
-               (jdbc/with-transaction+options [tx (db/get-ds)]
-                 (mails/send-canceled tx order settings)))))
-    (-> (sql/update :orders)
-        (sql/set {:state "canceled"})
-        (sql/where [:= :customer_order_id id])
-        sql-format
-        (->> (jdbc/execute! tx)))
+    (when-not (some pending? reservations)
+      (throw (ex-info "Nothing of the order can be canceled anymore." {})))
+    (doseq [pool-order pool-orders
+            :let [rs (filter #(= (:id pool-order) (:order_id %)) reservations)
+                  pending (filter pending? rs)
+                  partial? (not= (count pending) (count rs))]
+            :when (seq pending)]
+      (let [canceled-order (cancel-in-pool-order tx pool-order pending partial?)]
+        (when (= "approved" (:state pool-order))
+          (swap! after-tx-hooks* conj
+                 (fn [_ _]
+                   (jdbc/with-transaction+options [tx (db/get-ds)]
+                     (mails/send-canceled tx canceled-order settings partial?)))))))
     (get-one-by-id tx user-id id)))
 
 (defn get-repeated-res [r user-id delegated-user-id start-date end-date now]

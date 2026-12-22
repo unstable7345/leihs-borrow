@@ -418,6 +418,7 @@
                              :poolOrdersCount {:type (non-null Int) :resolve :pool-orders-count}
                              :totalQuantity {:type (non-null Int) :resolve :total-rental-quantity}
                              :rejectedQuantity {:type (non-null Int) :resolve :rejected-rental-quantity}
+                             :canceledQuantity {:type (non-null Int) :resolve :canceled-rental-quantity}
                              :expiredUnapprovedQuantity {:type (non-null Int) :resolve :expired-unapproved-rental-quantity}
                              :expiredQuantity {:type (non-null Int) :resolve :expired-rental-quantity}
                              :overdueQuantity {:type (non-null Int) :resolve :overdue-rental-quantity}

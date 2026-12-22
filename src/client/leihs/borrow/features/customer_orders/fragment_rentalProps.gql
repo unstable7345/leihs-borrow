@@ -18,6 +18,7 @@ fragment rentalProps on Rental {
   }
 
   rejectedQuantity
+  canceledQuantity
   expiredUnapprovedQuantity
 
   pickupFulfillment {

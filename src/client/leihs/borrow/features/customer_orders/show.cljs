@@ -1,13 +1,15 @@
 (ns leihs.borrow.features.customer-orders.show
   (:require
    ["/borrow-ui" :as UI]
+   ["date-fns" :as date-fns]
    [day8.re-frame.tracing :refer-macros [fn-traced]]
    [leihs.borrow.client.routes :as routes]
    [leihs.borrow.components :as ui]
    [leihs.borrow.features.current-user.core :as current-user]
    [leihs.borrow.features.customer-orders.core :as rentals]
    [leihs.borrow.features.customer-orders.repeat-order :as repeat-order]
-   [leihs.borrow.features.customer-orders.reservation-card :refer [reservation-card]]
+   [leihs.borrow.features.customer-orders.reservation-card :refer [period-text
+                                                                   reservation-card]]
    [leihs.borrow.features.customer-orders.status-summary :refer [status-summary]]
    [leihs.borrow.lib.errors :as errors]
    [leihs.borrow.lib.re-frame :refer [dispatch reg-event-db reg-event-fx
@@ -113,17 +115,41 @@
          :<- [::current-user/can-change-profile?]
          (fn [can-change-profile? _] can-change-profile?))
 
+;; What can be canceled: in approval or approved, not handed over and not
+;; expired (the server checks the same in orders/cancel).
+(defn- pending? [today reservation]
+  (and (contains? #{"SUBMITTED" "APPROVED"} (:status reservation))
+       (>= (compare (:end-date reservation) today) 0)))
+
+(defn- cancellation [rental reservations]
+  (let [today (date-fns/format (js/Date.) "yyyy-MM-dd")
+        pending (when (:is-customer-order rental)
+                  (filter #(pending? today %) reservations))]
+    {:pending pending
+     ;; part of the order stays
+     :partial? (boolean (some #(not (or (pending? today %) (= "CANCELED" (:status %))))
+                              reservations))}))
+
+(defn- pending-list [pending date-locale]
+  [:ul.small
+   (for [{:keys [id quantity model option start-date end-date] :as reservation} pending]
+     ^{:key id}
+     [:li
+      (t :reservation-line.title {:itemCount quantity :itemName (:name (or model option))})
+      " · "
+      (period-text reservation (js/Date. start-date) (js/Date. end-date) date-locale)])])
+
 (defn cancellation-dialog []
-  (fn [rental]
+  (fn [rental {:keys [pending partial?]} date-locale]
     (let [dialog-data @(subscribe [::cancellation-dialog-data])
           title (:title rental)
           purpose (:purpose rental)
           id (:id rental)]
       [:> UI/Components.Design.ConfirmDialog
        {:shown (some? dialog-data)
-        :title (t :cancellation-dialog/title)
+        :title (t (if partial? :cancel-pending-action-label :cancellation-dialog/title))
         :onConfirm #(dispatch [::cancel-order id])
-        :confirmLabel (t :cancellation-dialog/confirm)
+        :confirmLabel (t (if partial? :cancel-pending-action-label :cancellation-dialog/confirm))
         :confirmIsLoading (:is-saving? dialog-data)
         :dismissible true :closeLabel (t :!borrow.terms.close)
         :onDismiss #(dispatch [::close-cancellation-dialog])
@@ -132,8 +158,12 @@
        [:<>
         [:p.fw-bold title]
         [:p (when (not= title purpose) [:p.preserve-linebreaks purpose])]
-        [:p.small (rentals/rental-summary-text rental)]
-        (when (some #{"TO_PICKUP"} (:fulfillment-states rental))
+        (if partial?
+          [:<>
+           [:p (t :cancellation-dialog/pending-info)]
+           [pending-list pending date-locale]]
+          [:p.small (rentals/rental-summary-text rental)])
+        (when (some #(= "APPROVED" (:status %)) pending)
           [:p.small (t :cancellation-dialog/approved-info)])]])))
 
 (defn view []
@@ -149,11 +179,8 @@
 
         rental-title  (or (:title rental) (:purpose rental))
 
-        ;; In approval or approved, with nothing handed over and not expired
-        ;; (the server checks the same in orders/cancel).
-        is-cancelable? (let [states (set (:fulfillment-states rental))]
-                         (and (seq states)
-                              (every? #{"IN_APPROVAL" "TO_PICKUP"} states)))
+        cancellation (cancellation rental reservations-sorted)
+        is-cancelable? (seq (:pending cancellation))
         is-repeatable? (seq reservations)
         contracts (map :node (get-in rental [:contracts :edges]))
         user-data @(subscribe [::current-user/user-data])
@@ -185,7 +212,7 @@
 
          [:h2 (rentals/rental-summary-text rental)]]
 
-        [cancellation-dialog rental]
+        [cancellation-dialog rental cancellation date-locale]
 
         [repeat-order/repeat-dialog rental reservations current-profile-id date-locale text-locale]
         [repeat-order/repeat-success-notification]
@@ -202,7 +229,8 @@
            (when (or is-cancelable? is-repeatable?)
              [:> UI/Components.Design.ActionButtonGroup
               (when is-cancelable?
-                [:button.btn.btn-danger {:onClick #(dispatch [::open-cancellation-dialog rental-id])} (t :cancel-action-label)])
+                [:button.btn.btn-danger {:onClick #(dispatch [::open-cancellation-dialog rental-id])}
+                 (t (if (:partial? cancellation) :cancel-pending-action-label :cancel-action-label))])
               (when is-repeatable?
                 [repeat-order/repeat-button rental])])]]
 

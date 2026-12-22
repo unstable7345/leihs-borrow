@@ -656,6 +656,7 @@
                                         :REJECTED {:de-CH "Bestellung wurde abgelehnt" :en-GB "Order was rejected" :es "El pedido fue rechazado" :ca "La comanda s'ha rebutjat" :fr-CH "La commande a été refusée"}
                                         :EXPIRED-UNAPPROVED {:de-CH "Abgelaufen (nicht genehmigt)" :en-GB "Expired (not approved)" :es "Vencido (no aprobado)" :ca "Caducada (no aprovada)" :fr-CH "Expiré (non approuvé)"}
                                         :CANCELED {:de-CH "Bestellung wurde storniert" :en-GB "Order was canceled" :es "El pedido fue cancelado" :ca "La comanda s'ha cancel·lat" :fr-CH "La commande a été annulée"}
+                                        :PARTLY-CANCELED {:de-CH "Teilweise storniert" :en-GB "Partly canceled" :es "Cancelado en parte" :ca "Cancel·lada en part" :fr-CH "Annulée en partie"}
                                         :EXPIRED {:de-CH "Abgelaufen (nicht abgeholt)" :en-GB "Expired (not picked up)" :es "Vencido (no retirado)" :ca "Caducada (no recollida)" :fr-CH "Expiré (non retiré)"}
                                         :OVERDUE {:de-CH "Rückgabe überfällig" :en-GB "Overdue" :es "Atrasado" :ca "Endarrerida" :fr-CH "Retour en retard"}}
 
@@ -727,6 +728,12 @@
                  :fr-CH "{totalCount, plural,
                           =1 {{doneCount} sur {totalCount} élément approuvé}
                           other {{doneCount} sur {totalCount} éléments approuvés}}"}
+                :CANCELED
+                {:de-CH "{count, plural, =1 {# Gegenstand storniert} other {# Gegenstände storniert}}"
+                 :en-GB "{count, plural, =1 {# item canceled} other {# items canceled}}"
+                 :es "{count, plural, =1 {# artículo cancelado} other {# artículos cancelados}}"
+                 :ca "{count, plural, =1 {# article cancel·lat} other {# articles cancel·lats}}"
+                 :fr-CH "{count, plural, =1 {# élément annulé} other {# éléments annulés}}"}
                 :TO_PICKUP
                 {:de-CH "{totalCount, plural,
                           =1 {{doneCount} von {totalCount} Gegenstand abgeholt}
@@ -765,6 +772,7 @@
                                 :fr-CH "Cette commande n'est pas visible pour le profil actuel"}
                   :state {:de-CH "Status" :en-GB "State" :es "Estado" :ca "Estat" :fr-CH "Statut"}
                   :cancel-action-label {:de-CH "Bestellung stornieren" :en-GB "Cancel order" :es "Cancelar pedido" :ca "Cancel·lar comanda" :fr-CH "Annuler la commande"}
+                  :cancel-pending-action-label {:de-CH "Offene Reservationen stornieren" :en-GB "Cancel what is pending" :es "Cancelar lo pendiente" :ca "Cancel·lar el que queda pendent" :fr-CH "Annuler ce qui est en attente"}
                   :purpose {:de-CH "Zweck" :en-GB "Purpose" :es "Motivo" :ca "Motiu" :fr-CH "But"}
                   :contact-details {:de-CH "Kontaktdaten" :en-GB "Contact details" :es "Datos de contacto" :ca "Dades de contacte" :fr-CH "Coordonnées"}
                   :pools-section-title {:de-CH "Inventarparks" :en-GB "Inventory pools" :es "Grupos de inventario" :ca "Grups d'inventari" :fr-CH "Pools d'inventaire"}
@@ -819,6 +827,11 @@
                   :cancellation-dialog {:title {:de-CH "Bestellung stornieren" :en-GB "Cancel order" :es "Cancelar pedido" :ca "Cancel·lar comanda" :fr-CH "Annuler la commande"}
                                         :confirm {:de-CH "Stornieren" :en-GB "Cancel order" :es "Cancelar pedido" :ca "Cancel·lar comanda" :fr-CH "Annuler la commande"}
                                         :cancel {:de-CH "Abbrechen" :en-GB "Abort" :es "Volver" :ca "Tornar" :fr-CH "Abandonner"}
+                                        :pending-info {:de-CH "Folgendes wird storniert. Der Rest der Bestellung bleibt unverändert."
+                                                       :en-GB "The following will be canceled. The rest of the order does not change."
+                                                       :es "Se va a cancelar lo siguiente. El resto del pedido no cambia."
+                                                       :ca "Es cancel·larà el següent. La resta de la comanda no canvia."
+                                                       :fr-CH "Ce qui suit sera annulé. Le reste de la commande ne change pas."}
                                         :approved-info {:de-CH "Die Gegenstände sind bereits für dich reserviert. Beim Stornieren werden sie für andere Personen freigegeben."
                                                         :en-GB "The items are already reserved for you. Canceling frees them for other people."
                                                         :es "Los artículos ya están reservados para ti. Al cancelar, quedan libres para otras personas."

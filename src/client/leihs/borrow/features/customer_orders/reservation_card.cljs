@@ -30,6 +30,13 @@
          (t :reservation-line/overdue)
          (t :in-x-days {:days days-to-action})))]))
 
+(defn period-text
+  "Dates of a reservation, with the times when it is by the hour."
+  [reservation start-date end-date date-locale]
+  (if (:start-time reservation)
+    (h/format-period start-date end-date (:start-time reservation) (:end-time reservation) date-locale)
+    (h/format-date-range start-date end-date date-locale)))
+
 (defn reservation-card [reservation now href date-locale]
   (let [model (:model reservation)
         option (:option reservation)
@@ -61,10 +68,10 @@
        [:div pool-name]
        [:div
         (if (:start-time reservation)
-          (str (h/format-period start-date actual-end-date (:start-time reservation) (:end-time reservation) date-locale)
+          (str (period-text reservation start-date actual-end-date date-locale)
                " (" (t :reservation-line.duration-hours
                        {:hours (h/period-hours start-date actual-end-date (:start-time reservation) (:end-time reservation))}) ")")
-          (str (h/format-date-range start-date actual-end-date date-locale)
+          (str (period-text reservation start-date actual-end-date date-locale)
                " (" (t :reservation-line.duration-days {:totalDays total-days}) ")"))]]
       [:> UI/Components.Design.ListCard.Foot {:class "fw-bold d-md-none"}
        [status-info status start-date actual-end-date now]]]]))

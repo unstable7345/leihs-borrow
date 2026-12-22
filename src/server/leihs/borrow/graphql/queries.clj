@@ -82,6 +82,7 @@
    :print-url contracts/print-url
    :properties properties/get-multiple
    :rejected-pool-orders-count orders/rejected-pool-orders-count
+   :canceled-rental-quantity orders/canceled-rental-quantity
    :rejected-rental-quantity orders/rejected-rental-quantity
    :reservations reservations/get-multiple
    :responsible delegations/responsible

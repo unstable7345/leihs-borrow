@@ -330,46 +330,130 @@ describe "orders" do
       })
     end
 
-    it "fails" do
-      o, po1, r = nil
-      database.transaction do
-        o = FactoryBot.create(:order, user: user)
-        po1 = FactoryBot.create(:pool_order,
-          user: user,
-          inventory_pool: inventory_pool_1,
-          state: :submitted,
-          order: o)
-        r = FactoryBot.create(:reservation,
-          user: user,
-          order: po1,
-          status: :submitted,
-          inventory_pool: inventory_pool_1)
-        po2 = FactoryBot.create(:pool_order,
-          user: user,
-          inventory_pool: inventory_pool_2,
-          state: :rejected,
-          order: o)
-        r = FactoryBot.create(:reservation,
-          user: user,
-          order: po2,
-          status: :rejected,
-          inventory_pool: inventory_pool_2)
+    context "what is pending" do
+      let(:q) do
+        <<-GRAPHQL
+          mutation($id: UUID!) {
+            cancelOrder(id: $id) {
+              id
+              refinedRentalState
+              totalQuantity
+              canceledQuantity
+            }
+          }
+        GRAPHQL
       end
 
-      q = <<-GRAPHQL
-        mutation($id: UUID!) {
-          cancelOrder(id: $id) {
-            id
-            state
-          }
-        }
-      GRAPHQL
+      let(:order) { FactoryBot.create(:order, user: user) }
 
-      vars = {id: o.id}
+      def pool_order(state, pool: inventory_pool_1)
+        FactoryBot.create(:pool_order, user: user, inventory_pool: pool, state: state, order: order,
+          purpose: "Recording")
+      end
 
-      result = query(q, user.id, vars).deep_symbolize_keys
-      expect(result[:errors].map { |e| e[:message] })
-        .to include "Only orders in approval or approved can be canceled."
+      def reservation(pool_order, status, **attrs)
+        FactoryBot.create(:reservation, user: user, order: pool_order, status: status,
+          inventory_pool: pool_order.inventory_pool, leihs_model: model_1, **attrs)
+      end
+
+      def item(pool = inventory_pool_1)
+        FactoryBot.create(:item, is_borrowable: true, responsible: pool, leihs_model: model_1)
+      end
+
+      def handed_over(pool_order)
+        contract = Contract.create_with_disabled_triggers(
+          SecureRandom.uuid, user.id, pool_order.inventory_pool.id, "open"
+        )
+        reservation(pool_order, "signed", contract: contract, item: item)
+      end
+
+      def row(reservation)
+        database[:reservations].where(id: reservation.id).first
+      end
+
+      def order_of(reservation)
+        database[:orders].where(id: row(reservation)[:order_id]).first
+      end
+
+      before { InventoryPool.all.each { |pool| pool.update(deliver_received_order_emails: true) } }
+
+      it "leaves alone what was handed over" do
+        po, signed, approved = nil
+        database.transaction do
+          po = pool_order("approved")
+          signed = handed_over(po)
+          approved = reservation(po, "approved", item: item,
+            start_date: Date.today + 7, end_date: Date.today + 7)
+        end
+
+        result = query(q, user.id, {id: order.id}).deep_symbolize_keys
+        expect(result[:errors]).to be_nil
+        rental = result.dig(:data, :cancelOrder)
+        expect(rental[:refinedRentalState]).to match_array ["TO_RETURN", "CANCELED"]
+        expect(rental).to include(totalQuantity: 2, canceledQuantity: 1)
+
+        expect(row(signed)).to include(status: "signed", order_id: po.id)
+        expect(row(signed)[:item_id]).not_to be_nil
+        expect(order_of(signed)[:state]).to eq "approved"
+
+        expect(row(approved)).to include(status: "canceled", item_id: nil)
+        expect(order_of(approved)).to include(state: "canceled", customer_order_id: order.id,
+          inventory_pool_id: inventory_pool_1.id, purpose: "Recording")
+
+        # the notice lists only what was canceled
+        mails = database[:emails].where(template: "canceled").all
+        expect(mails.count).to eq 1
+        expect(mails.first[:subject]).to include "partly canceled"
+        expect(mails.first[:body]).to include((Date.today + 7).strftime("%d/%m/%Y"))
+        expect(mails.first[:body].scan(" × ").count).to eq 1
+
+        again = query(q, user.id, {id: order.id}).deep_symbolize_keys
+        expect(again[:errors].map { |e| e[:message] })
+          .to include "Nothing of the order can be canceled anymore."
+      end
+
+      it "leaves alone what has expired" do
+        expired, approved = nil
+        database.transaction do
+          po = pool_order("approved")
+          expired = reservation(po, "approved", start_date: Date.today - 3, end_date: Date.today - 2)
+          approved = reservation(po, "approved")
+        end
+
+        result = query(q, user.id, {id: order.id}).deep_symbolize_keys
+        expect(result[:errors]).to be_nil
+        expect(row(expired)[:status]).to eq "approved"
+        expect(row(approved)[:status]).to eq "canceled"
+      end
+
+      it "leaves alone what another pool rejected" do
+        rejected, submitted, po = nil
+        database.transaction do
+          po = pool_order("submitted")
+          submitted = reservation(po, "submitted")
+          rejected = reservation(pool_order("rejected", pool: inventory_pool_2), "rejected")
+        end
+
+        result = query(q, user.id, {id: order.id}).deep_symbolize_keys
+        expect(result[:errors]).to be_nil
+        expect(row(rejected)[:status]).to eq "rejected"
+        expect(order_of(rejected)[:state]).to eq "rejected"
+        # a pool order canceled as a whole stays the same one
+        expect(row(submitted)).to include(status: "canceled", order_id: po.id)
+        expect(database[:orders].where(customer_order_id: order.id).count).to eq 2
+        # not approved yet, so no notice
+        expect(database[:emails].where(template: "canceled").count).to eq 0
+      end
+
+      it "fails when nothing is pending" do
+        signed = nil
+        database.transaction { signed = handed_over(pool_order("approved")) }
+
+        result = query(q, user.id, {id: order.id}).deep_symbolize_keys
+        expect(result[:errors].map { |e| e[:message] })
+          .to include "Nothing of the order can be canceled anymore."
+        expect(row(signed)[:status]).to eq "signed"
+      end
     end
   end
 

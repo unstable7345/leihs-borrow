@@ -184,6 +184,7 @@ describe "rental details" do
             totalDays
             totalQuantity
             rejectedQuantity
+            canceledQuantity
             expiredUnapprovedQuantity
             expiredQuantity
             overdueQuantity
@@ -442,6 +443,7 @@ describe "rental details" do
       expect(rental).to include({
         totalQuantity: 9,
         rejectedQuantity: 1,
+        canceledQuantity: 1,
         expiredUnapprovedQuantity: 1,
         expiredQuantity: 1,
         overdueQuantity: 1,
