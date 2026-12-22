@@ -11,7 +11,8 @@
    [leihs.borrow.lib.errors :as errors]
    [leihs.borrow.lib.re-frame :refer [dispatch reg-event-db reg-event-fx
                                       reg-sub subscribe]]
-   [leihs.borrow.lib.translate :refer [t]]
+   [leihs.borrow.lib.translate :as translate]
+   [leihs.borrow.translations :as translations]
    [re-frame.core :as rf]
    [re-graph.core :as re-graph]
    [reagent.core :as r]
@@ -68,6 +69,39 @@
 (reg-sub ::is-saving?
          (fn [db _] (get-in db [::data :is-saving?])))
 
+(def locales {"es" :es "ca" :ca "en" :en-GB "de" :de-CH "fr" :fr-CH})
+
+(defn sections
+  "The text by language, in order: `[[\"es\" \"…\"] [\"ca\" \"…\"]]`. A line like
+  `[es]` starts the text in that language; without any the language is nil."
+  [rules]
+  (->> (string/split-lines rules)
+       (reduce (fn [acc line]
+                 (let [lang (some-> (re-matches #"\s*\[([A-Za-z]{2})\]\s*" line)
+                                    second
+                                    string/lower-case)]
+                   (if (contains? locales lang)
+                     (conj acc [lang []])
+                     (update-in acc [(dec (count acc)) 1] conj line))))
+               [[nil []]])
+       (map (fn [[lang lines]] [lang (string/join "\n" lines)]))
+       (remove (fn [[_ text]] (string/blank? text)))))
+
+(defn pick-section
+  "The section in the language of the person, else in English, else the first."
+  [rules text-locale]
+  (let [all (sections rules)
+        in-lang (fn [lang] (first (filter #(= lang (first %)) all)))]
+    (or (in-lang (subs text-locale 0 2)) (in-lang "en") (first all))))
+
+(defn- t
+  "Title, checkbox and button in the language of the rules, whatever the one of
+  the person is, so the dialog never mixes two."
+  [k lang text-locale]
+  (let [locale (get locales (or lang (subs text-locale 0 2)))]
+    (translate/translate (get-in translations/dict [:borrow :usage-rules k locale])
+                         locale {})))
+
 (def bullet #"^[•*-]\s*(?=\S)")
 
 (defn parse-rules
@@ -99,13 +133,13 @@
                              ^{:key i} [:li.mb-1 item])]
         ^{:key idx} [:p content])))])
 
-(defn- dialog-content [_]
+(defn- dialog-content [_ _ _]
   (let [checked? (r/atom false)]
-    (fn [rules]
+    (fn [rules text tr]
       (let [is-saving? @(subscribe [::is-saving?])]
         [:<>
          [:> UI/Components.Design.ModalDialog.Body
-          [rules-text rules]]
+          [rules-text text]]
          [:> UI/Components.Design.ModalDialog.Footer
           [:div.w-100.d-flex.flex-wrap.align-items-center.justify-content-between.gap-3
            [:div.form-check.mb-0
@@ -115,19 +149,22 @@
               :checked @checked?
               :on-change #(reset! checked? (-> % .-target .-checked))}]
             [:label.form-check-label {:html-for "usage-rules-accepted"}
-             (t :borrow.usage-rules/confirmation)]]
+             (tr :confirmation)]]
            [:button.btn.btn-primary.ms-auto
             {:type "button"
              :disabled (or (not @checked?) is-saving?)
              :on-click #(dispatch [::accept rules])}
             (when is-saving? [:<> [ui/spinner] " "])
-            (t :borrow.usage-rules/accept)]]]]))))
+            (tr :accept)]]]]))))
 
 (defn dialog []
   (when-let [rules @(subscribe [::rules])]
-    [:> UI/Components.Design.ModalDialog
-     {:id "usage-rules"
-      :title (t :borrow.usage-rules/title)
-      :shown true
-      :dismissible false}
-     ^{:key rules} [dialog-content rules]]))
+    (let [text-locale @(subscribe [::translate/text-locale])
+          [lang text] (pick-section rules text-locale)
+          tr #(t % lang text-locale)]
+      [:> UI/Components.Design.ModalDialog
+       {:id "usage-rules"
+        :title (tr :title)
+        :shown true
+        :dismissible false}
+       ^{:key rules} [dialog-content rules text tr]])))
