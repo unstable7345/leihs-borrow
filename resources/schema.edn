@@ -175,9 +175,9 @@
                                                   :type (non-null :Language)
                                                   :resolve :language-to-use}
                                   :sessionId {:type (non-null :UUID)}
-                                  :usageRulesToAccept {:type String
-                                                       :description "The usage rules (admin settings) the signed-in person has not accepted yet, null if there are none."
-                                                       :resolve :usage-rules-to-accept}
+                                  :usageRules {:type String
+                                               :description "The usage rules (admin settings) to accept on each visit, null if there are none."
+                                               :resolve :usage-rules}
                                   :nav {:type (non-null :UserNavigation)
                                         :resolve :user-navigation}
                                   :settings {:type (non-null :UserSettings)

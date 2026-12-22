@@ -1,6 +1,7 @@
 (ns leihs.borrow.features.usage-rules.core
   "Dialog with the usage rules (admin settings), shown on every page until the
-  person accepts them."
+  person accepts them. It is asked again on each visit: in a new tab or window,
+  after signing in again and on another day, but not while moving between pages."
   (:require
    ["/borrow-ui" :as UI]
    [clojure.string :as string]
@@ -11,9 +12,25 @@
    [leihs.borrow.lib.re-frame :refer [dispatch reg-event-db reg-event-fx
                                       reg-sub subscribe]]
    [leihs.borrow.lib.translate :refer [t]]
+   [re-frame.core :as rf]
    [re-graph.core :as re-graph]
    [reagent.core :as r]
    [shadow.resource :as rc]))
+
+;; The acceptance of this visit. Not in `:ls`: that is emptied when switching
+;; to a delegation.
+(def storage-key "leihs-borrow-usage-rules-accepted")
+
+(defn- visit [session-id rules]
+  (pr-str [session-id (.toDateString (js/Date.)) rules]))
+
+(defn- accepted? [session-id rules]
+  (= (visit session-id rules) (.getItem js/sessionStorage storage-key)))
+
+(rf/reg-fx
+ ::remember
+ (fn [[session-id rules]]
+   (.setItem js/sessionStorage storage-key (visit session-id rules))))
 
 (reg-event-fx
  ::accept
@@ -22,25 +39,31 @@
     :dispatch [::re-graph/mutate
                (rc/inline "leihs/borrow/features/usage_rules/acceptUsageRules.gql")
                {:rules rules}
-               [::on-accept]]}))
+               [::on-accept rules]]}))
 
 (reg-event-fx
  ::on-accept
- (fn-traced [{:keys [db]} [_ {:keys [data errors]}]]
-   (let [db (assoc-in db [::data :is-saving?] false)]
-     (if errors
-       {:db db :dispatch [::errors/add-many errors]}
-       ; still a text here: it was changed while the dialog was open
-       {:db db :dispatch [::set-rules (:accept-usage-rules data)]}))))
+ (fn-traced [{:keys [db]} [_ rules {:keys [data errors]}]]
+   (let [db (assoc-in db [::data :is-saving?] false)
+         changed-rules (:accept-usage-rules data)]
+     (cond
+       errors {:db db :dispatch [::errors/add-many errors]}
+       ; the text was changed while the dialog was open
+       changed-rules {:db db :dispatch [::set-rules changed-rules]}
+       :else {::remember [(get-in db [:ls ::current-user/data :session-id]) rules]
+              :db db
+              :dispatch [::set-rules nil]}))))
 
 (reg-event-db
  ::set-rules
  (fn-traced [db [_ rules]]
-   (assoc-in db [:ls ::current-user/data :usage-rules-to-accept] rules)))
+   (assoc-in db [:ls ::current-user/data :usage-rules] rules)))
 
 (reg-sub ::rules
          :<- [::current-user/data]
-         (fn [data _] (:usage-rules-to-accept data)))
+         (fn [{:keys [session-id usage-rules]} _]
+           (when (and usage-rules (not (accepted? session-id usage-rules)))
+             usage-rules)))
 
 (reg-sub ::is-saving?
          (fn [db _] (get-in db [::data :is-saving?])))

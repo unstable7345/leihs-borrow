@@ -96,7 +96,7 @@
    :user users/get-one
    :user-navigation users/get-navigation
    :user-settings users/get-settings
-   :usage-rules-to-accept usage-rules/to-accept
+   :usage-rules usage-rules/get-current
    :template templates/get-one
    :templates templates/get-multiple
    :template-lines templates/get-lines
