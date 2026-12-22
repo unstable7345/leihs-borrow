@@ -3,12 +3,14 @@
             [leihs.borrow.resources.reservations :as reservations]
             [leihs.borrow.resources.orders :as orders]
             [leihs.borrow.resources.templates :as templates]
+            [leihs.borrow.resources.usage-rules :as usage-rules]
             [leihs.borrow.testing :as testing]))
 
 (def audit-exceptions #{:refreshTimeout})
 
 (def resolvers
-  {:add-to-cart reservations/add-to-cart
+  {:accept-usage-rules usage-rules/accept
+   :add-to-cart reservations/add-to-cart
    :apply-template templates/apply
    :cancel-order orders/cancel
    :repeat-order orders/repeat-order

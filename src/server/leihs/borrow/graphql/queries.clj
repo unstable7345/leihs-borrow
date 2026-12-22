@@ -20,6 +20,7 @@
    [leihs.borrow.resources.guests :as guests]
    [leihs.borrow.resources.spaces :as spaces]
    [leihs.borrow.resources.suspensions :as suspensions]
+   [leihs.borrow.resources.usage-rules :as usage-rules]
    [leihs.borrow.resources.users :as users]
    [leihs.borrow.resources.visits :as visits]
    [leihs.borrow.resources.templates :as templates]
@@ -95,6 +96,7 @@
    :user users/get-one
    :user-navigation users/get-navigation
    :user-settings users/get-settings
+   :usage-rules-to-accept usage-rules/to-accept
    :template templates/get-one
    :templates templates/get-multiple
    :template-lines templates/get-lines

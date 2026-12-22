@@ -60,6 +60,11 @@
 
   ; --- PER COMPONENT TRANSLATIONS (reused between some features) ---
 
+    :usage-rules
+    {:title {:en-GB "Terms of use" :es "Normas de uso" :ca "Normes d'ús" :de-CH "Nutzungsregeln" :fr-CH "Règles d'utilisation"}
+     :confirmation {:en-GB "I have read and accept the terms of use" :es "He leído y acepto las normas de uso" :ca "He llegit i accepto les normes d'ús" :de-CH "Ich habe die Nutzungsregeln gelesen und akzeptiere sie" :fr-CH "J'ai lu et j'accepte les règles d'utilisation"}
+     :accept {:en-GB "Accept" :es "Aceptar" :ca "Acceptar" :de-CH "Akzeptieren" :fr-CH "Accepter"}}
+
     :order-panel
     {:label {:quantity {:en-GB "Quantity" :es "Cantidad" :ca "Quantitat" :de-CH "Anzahl" :fr-CH "Quantité"}
              :minus {:en-GB "Minus" :es "Menos" :ca "Menys" :de-CH "Minus" :fr-CH "Moins"}

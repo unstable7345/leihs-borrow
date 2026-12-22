@@ -39,6 +39,7 @@
    [leihs.borrow.features.spaces.core :as spaces]
    [leihs.borrow.features.templates.index :as templates-index]
    [leihs.borrow.features.templates.show :as templates-show]
+   [leihs.borrow.features.usage-rules.core :as usage-rules]
    ["/borrow-ui" :as UI]
    [leihs.borrow.testing.step-1 :as testing-step-1]
    [leihs.borrow.testing.step-2 :as testing-step-2]))
@@ -82,6 +83,7 @@
       :onContentClick #(dispatch [::main-nav/set-current-menu nil])}
      #_[requests/retry-banner]
      [routing/routed-view views]
+     [usage-rules/dialog]
      [ui/error-notification errors]]))
 
 (defn- route-is-loading-view

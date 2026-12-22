@@ -59,6 +59,7 @@ query getCurrentUser(
       locale
     }
     sessionId
+    usageRulesToAccept
     nav {
       adminUrl
       procureUrl
