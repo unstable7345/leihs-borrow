@@ -454,6 +454,95 @@ describe "orders" do
           .to include "Nothing of the order can be canceled anymore."
         expect(row(signed)[:status]).to eq "signed"
       end
+
+      context "choosing reservations" do
+        let(:q) do
+          <<-GRAPHQL
+            mutation($id: UUID!, $reservationIds: [UUID!]) {
+              cancelOrder(id: $id, reservationIds: $reservationIds) {
+                id
+                refinedRentalState
+                totalQuantity
+                canceledQuantity
+              }
+            }
+          GRAPHQL
+        end
+
+        def cancel(*reservations)
+          query(q, user.id, {id: order.id, reservationIds: reservations.map(&:id)}).deep_symbolize_keys
+        end
+
+        def messages(result)
+          result[:errors].map { |e| e[:message] }
+        end
+
+        it "cancels one day and leaves the others, until none is left" do
+          po, days = nil
+          database.transaction do
+            po = pool_order("approved")
+            days = [1, 5, 6].map do |n|
+              reservation(po, "approved", item: item, start_date: Date.today + n, end_date: Date.today + n)
+            end
+          end
+
+          result = cancel(days[0])
+          expect(result[:errors]).to be_nil
+          expect(result.dig(:data, :cancelOrder)).to include(
+            refinedRentalState: match_array(["TO_PICKUP", "CANCELED"]), totalQuantity: 3, canceledQuantity: 1
+          )
+          expect(row(days[0])).to include(status: "canceled", item_id: nil)
+          expect(order_of(days[0])).to include(state: "canceled", customer_order_id: order.id)
+          days[1..].each do |r|
+            expect(row(r)).to include(status: "approved", order_id: po.id)
+            expect(row(r)[:item_id]).not_to be_nil
+          end
+          mails = database[:emails].where(template: "canceled")
+          expect(mails.count).to eq 1
+          expect(mails.first[:subject]).to include "partly canceled"
+          expect(mails.first[:body].scan(" × ").count).to eq 1
+
+          result = cancel(*days[1..])
+          expect(result.dig(:data, :cancelOrder, :refinedRentalState)).to eq ["CANCELED"]
+          expect(order_of(days[1])).to include(id: po.id, state: "canceled")
+        end
+
+        it "cancels part of an order in approval" do
+          po, first, second = nil
+          database.transaction do
+            po = pool_order("submitted")
+            first = reservation(po, "submitted")
+            second = reservation(po, "submitted")
+          end
+
+          expect(cancel(first)[:errors]).to be_nil
+          expect(row(first)[:status]).to eq "canceled"
+          expect(row(second)).to include(status: "submitted", order_id: po.id)
+          expect(order_of(second)[:state]).to eq "submitted"
+          expect(database[:emails].where(template: "canceled").count).to eq 0
+        end
+
+        it "cancels nothing when one of them can't be canceled" do
+          signed, approved, foreign = nil
+          database.transaction do
+            po = pool_order("approved")
+            signed = handed_over(po)
+            approved = reservation(po, "approved")
+            other = FactoryBot.create(:pool_order, user: user, inventory_pool: inventory_pool_1,
+              state: "approved", order: FactoryBot.create(:order, user: user))
+            foreign = reservation(other, "approved")
+          end
+
+          [signed, foreign].each do |r|
+            expect(messages(cancel(approved, r)))
+              .to include "Some of the reservations can't be canceled anymore."
+          end
+          expect(messages(cancel)).to include "No reservation of the order was chosen."
+          expect(row(signed)[:status]).to eq "signed"
+          expect(row(approved)[:status]).to eq "approved"
+          expect(row(foreign)[:status]).to eq "approved"
+        end
+      end
     end
   end
 

@@ -50,7 +50,21 @@
 (reg-event-db
  ::open-cancellation-dialog
  (fn-traced [db]
-   (assoc-in db [::data :cancellation-dialog] {:show true})))
+   (assoc-in db [::data :cancellation-dialog] {:show true :chosen #{}})))
+
+;; The choice is always worked out from the db, never from what is rendered: with
+;; quick clicks the rendered one may be old, and the wrong days get canceled.
+(reg-event-db
+ ::toggle-to-cancel
+ (fn-traced [db [_ id]]
+   (update-in db [::data :cancellation-dialog :chosen]
+              #((if (contains? % id) disj conj) % id))))
+
+(reg-event-db
+ ::toggle-all-to-cancel
+ (fn-traced [db [_ all-ids]]
+   (update-in db [::data :cancellation-dialog :chosen]
+              #(if (= % all-ids) #{} all-ids))))
 
 (reg-event-db
  ::close-cancellation-dialog
@@ -59,7 +73,7 @@
 
 (reg-event-fx
  ::cancel-order
- (fn-traced [{:keys [db]} [_ id]]
+ (fn-traced [{:keys [db]} [_ id pending-ids]]
    {:db (-> db
             (assoc-in [::data :cancellation-dialog :is-saving?] true))
     :dispatch [::re-graph/mutate
@@ -67,6 +81,11 @@
                 (rc/inline "leihs/borrow/features/customer_orders/cancelOrder.gql") "\n"
                 (rc/inline "leihs/borrow/features/customer_orders/fragment_rentalProps.gql"))
                {:id id
+                ;; a single one is not chosen, the dialog just shows it
+                :reservationIds (if (next pending-ids)
+                                  (filterv pending-ids
+                                           (get-in db [::data :cancellation-dialog :chosen]))
+                                  (vec pending-ids))
                 :userId (current-user/get-current-profile-id db)}
                [::on-cancel-order]]}))
 
@@ -130,27 +149,57 @@
      :partial? (boolean (some #(not (or (pending? today %) (= "CANCELED" (:status %))))
                               reservations))}))
 
-(defn- pending-list [pending date-locale]
-  [:ul.small
-   (for [{:keys [id quantity model option start-date end-date] :as reservation} pending]
-     ^{:key id}
-     [:li
-      (t :reservation-line.title {:itemCount quantity :itemName (:name (or model option))})
-      " · "
-      (period-text reservation (js/Date. start-date) (js/Date. end-date) date-locale)])])
+(defn- cancel-label
+  "A single reservation is the order itself; with more of them it says so."
+  [{:keys [pending partial?]}]
+  (t (if (or partial? (next pending))
+       :cancel-reservations-action-label
+       :cancel-action-label)))
+
+(defn- pending-label [{:keys [quantity model option start-date end-date] :as reservation} date-locale]
+  [:<>
+   (t :reservation-line.title {:itemCount quantity :itemName (:name (or model option))})
+   " · "
+   (period-text reservation (js/Date. start-date) (js/Date. end-date) date-locale)])
+
+(defn- pending-choice [pending chosen date-locale]
+  (let [all-ids (set (map :id pending))
+        checkbox (fn [id checked? on-change label]
+                   [:div.form-check
+                    [:input.form-check-input {:type "checkbox"
+                                              :id id
+                                              :checked checked?
+                                              :on-change on-change}]
+                    [:label.form-check-label {:html-for id} label]])]
+    [:div.mb-3
+     [checkbox "cancel-all" (= chosen all-ids)
+      #(dispatch [::toggle-all-to-cancel all-ids])
+      [:span.fw-bold (t :cancellation-dialog/all)]]
+     (doall
+      (for [{:keys [id] :as reservation} pending]
+        ^{:key id}
+        [checkbox (str "cancel-" id) (contains? chosen id)
+         #(dispatch [::toggle-to-cancel id])
+         [pending-label reservation date-locale]]))]))
 
 (defn cancellation-dialog []
-  (fn [rental {:keys [pending partial?]} date-locale]
+  (fn [rental {:keys [pending partial?] :as cancellation} date-locale]
     (let [dialog-data @(subscribe [::cancellation-dialog-data])
           title (:title rental)
           purpose (:purpose rental)
-          id (:id rental)]
+          id (:id rental)
+          choice? (next pending)
+          pending-ids (set (map :id pending))
+          chosen (if choice?
+                   (set (filter pending-ids (:chosen dialog-data)))
+                   pending-ids)]
       [:> UI/Components.Design.ConfirmDialog
        {:shown (some? dialog-data)
-        :title (t (if partial? :cancel-pending-action-label :cancellation-dialog/title))
-        :onConfirm #(dispatch [::cancel-order id])
-        :confirmLabel (t (if partial? :cancel-pending-action-label :cancellation-dialog/confirm))
+        :title (cancel-label cancellation)
+        :onConfirm #(dispatch [::cancel-order id pending-ids])
+        :confirmLabel (cancel-label cancellation)
         :confirmIsLoading (:is-saving? dialog-data)
+        :confirmDisabled (empty? chosen)
         :dismissible true :closeLabel (t :!borrow.terms.close)
         :onDismiss #(dispatch [::close-cancellation-dialog])
         :onCancel #(dispatch [::close-cancellation-dialog])
@@ -158,11 +207,13 @@
        [:<>
         [:p.fw-bold title]
         [:p (when (not= title purpose) [:p.preserve-linebreaks purpose])]
-        (if partial?
-          [:<>
-           [:p (t :cancellation-dialog/pending-info)]
-           [pending-list pending date-locale]]
-          [:p.small (rentals/rental-summary-text rental)])
+        (cond
+          choice? [:p (t :cancellation-dialog/choose-info)]
+          partial? [:p (t :cancellation-dialog/pending-info)])
+        (if choice?
+          [pending-choice pending chosen date-locale]
+          (when-let [reservation (first pending)]
+            [:p [pending-label reservation date-locale]]))
         (when (some #(= "APPROVED" (:status %)) pending)
           [:p.small (t :cancellation-dialog/approved-info)])]])))
 
@@ -230,7 +281,7 @@
              [:> UI/Components.Design.ActionButtonGroup
               (when is-cancelable?
                 [:button.btn.btn-danger {:onClick #(dispatch [::open-cancellation-dialog rental-id])}
-                 (t (if (:partial? cancellation) :cancel-pending-action-label :cancel-action-label))])
+                 (cancel-label cancellation)])
               (when is-repeatable?
                 [repeat-order/repeat-button rental])])]]
 

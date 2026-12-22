@@ -12,6 +12,7 @@ export default function ConfirmDialog({
   confirmLabel = 'OK',
   cancelLabel = 'Cancel',
   confirmIsLoading = false,
+  confirmDisabled = false,
   onConfirm,
   onCancel,
   isError = false,
@@ -22,6 +23,7 @@ export default function ConfirmDialog({
   const menuActions = {
     primary: {
       variant: isError ? 'dark' : 'primary',
+      disabled: confirmDisabled,
       label: (
         <>
           {!!confirmIsLoading && (
@@ -67,6 +69,8 @@ ConfirmDialog.propTypes = {
   cancelLabel: PropTypes.string,
   /** show a spinner on the "confirm" button */
   confirmIsLoading: PropTypes.bool,
+  /** disable the "confirm" button, e.g. until something is chosen */
+  confirmDisabled: PropTypes.bool,
   /** called when "OK" button is clicked */
   onConfirm: PropTypes.func.isRequired,
   /** optional, called when "Cancel" button is clicked */

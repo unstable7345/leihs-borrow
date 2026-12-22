@@ -601,6 +601,8 @@
                                 :resolve :accept-usage-rules
                                 :type String}
              :cancelOrder {:args {:id {:type (non-null :UUID)}
+                                  :reservationIds {:type (list (non-null :UUID))
+                                                   :description "The reservations to cancel. When missing, all the pending ones."}
                                   :userId {:type :UUID}}
                            :resolve :cancel-order
                            :type (non-null :Rental)}

@@ -181,30 +181,30 @@
   {"ca" {:subject "Comanda cancel·lada: %s"
          :intro "%s ha cancel·lat una comanda que ja estava aprovada. Els articles queden lliures i no cal preparar-los."
          :partial-subject "Comanda cancel·lada en part: %s"
-         :partial-intro "%s ha cancel·lat la part pendent d'una comanda que ja estava aprovada. Aquests articles queden lliures i no cal preparar-los; la resta de la comanda no canvia."
+         :partial-intro "%s ha cancel·lat una part d'una comanda que ja estava aprovada. Aquests articles queden lliures i no cal preparar-los; la resta de la comanda no canvia."
          :purpose "Finalitat" :items "Articles" :link "Veure la comanda"}
    "es" {:subject "Pedido cancelado: %s"
          :intro "%s canceló un pedido que ya estaba aprobado. Los artículos quedan libres y no hace falta prepararlos."
          :partial-subject "Pedido cancelado en parte: %s"
-         :partial-intro "%s canceló la parte pendiente de un pedido que ya estaba aprobado. Estos artículos quedan libres y no hace falta prepararlos; el resto del pedido no cambia."
+         :partial-intro "%s canceló una parte de un pedido que ya estaba aprobado. Estos artículos quedan libres y no hace falta prepararlos; el resto del pedido no cambia."
          :purpose "Finalidad" :items "Artículos" :link "Ver el pedido"}
    "de" {:subject "Bestellung storniert: %s"
          :intro "%s hat eine bereits genehmigte Bestellung storniert. Die Gegenstände sind wieder frei und müssen nicht vorbereitet werden."
          :partial-subject "Bestellung teilweise storniert: %s"
-         :partial-intro "%s hat den offenen Teil einer bereits genehmigten Bestellung storniert. Diese Gegenstände sind wieder frei und müssen nicht vorbereitet werden; der Rest der Bestellung bleibt unverändert."
+         :partial-intro "%s hat einen Teil einer bereits genehmigten Bestellung storniert. Diese Gegenstände sind wieder frei und müssen nicht vorbereitet werden; der Rest der Bestellung bleibt unverändert."
          :purpose "Zweck" :items "Gegenstände" :link "Bestellung ansehen"}
    "fr" {:subject "Commande annulée : %s"
          :intro "%s a annulé une commande déjà approuvée. Les objets sont à nouveau libres et n'ont pas besoin d'être préparés."
          :partial-subject "Commande annulée en partie : %s"
-         :partial-intro "%s a annulé la partie en attente d'une commande déjà approuvée. Ces objets sont à nouveau libres et n'ont pas besoin d'être préparés ; le reste de la commande ne change pas."
+         :partial-intro "%s a annulé une partie d'une commande déjà approuvée. Ces objets sont à nouveau libres et n'ont pas besoin d'être préparés ; le reste de la commande ne change pas."
          :purpose "Motif" :items "Objets" :link "Voir la commande"}
    "en" {:subject "Order canceled: %s"
          :intro "%s canceled an order that had already been approved. The items are free again and need not be prepared."
          :partial-subject "Order partly canceled: %s"
-         :partial-intro "%s canceled the pending part of an order that had already been approved. These items are free again and need not be prepared; the rest of the order does not change."
+         :partial-intro "%s canceled part of an order that had already been approved. These items are free again and need not be prepared; the rest of the order does not change."
          :purpose "Purpose" :items "Items" :link "View the order"}})
 
-;; `order` is the canceled one; `partial?` when it was only the pending part of
+;; `order` is the canceled one; `partial?` when it was only a part of
 ;; an order (see orders/cancel).
 (defn send-canceled [tx order settings partial?]
   (let [inventory-pool (->> order :inventory_pool_id (pools/get-by-id tx))]

@@ -1,5 +1,5 @@
-mutation cancelOrder($id: UUID!, $userId: UUID) {
-  cancelOrder(id: $id, userId: $userId) {
+mutation cancelOrder($id: UUID!, $reservationIds: [UUID!], $userId: UUID) {
+  cancelOrder(id: $id, reservationIds: $reservationIds, userId: $userId) {
     ...rentalProps
   }
 }

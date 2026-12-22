@@ -482,11 +482,13 @@
 ;; approval or approved which have not been handed over nor expired. The rest
 ;; of the order (handed over, returned, rejected, expired) stays as it is.
 ;; Canceling frees the items assigned; the pools that had approved them get a
-;; notification so nobody prepares the material.
+;; notification so nobody prepares the material. With `reservation-ids` only
+;; those are canceled, and all of them must be pending; without, everything
+;; which is pending.
 (defn cancel
   [{{tx :tx settings :settings after-tx-hooks* :after-tx-hooks*} :request
     user-id ::target-user/id}
-   {:keys [id]} _]
+   {:keys [id reservation-ids]} _]
   (let [customer-order (get-one-by-id tx user-id id)
         pool-orders (pool-orders tx id)
         ;; locked, so a hand over at the same time can't be canceled
@@ -499,17 +501,27 @@
                            sql-format
                            (->> (jdbc-query tx))))
         pending? #(and (contains? #{"submitted" "approved"} (:status %))
-                       (not (past-date? (:end_date %))))]
+                       (not (past-date? (:end_date %))))
+        chosen (if (nil? reservation-ids)
+                 (filter pending? reservations)
+                 (filter (comp (set reservation-ids) :id) reservations))
+        chosen-ids (set (map :id chosen))]
     (when-not (:is_customer_order customer-order)
       (throw (ex-info "The order is not a customer order." {})))
     (when-not (some pending? reservations)
       (throw (ex-info "Nothing of the order can be canceled anymore." {})))
+    (when (empty? chosen)
+      (throw (ex-info "No reservation of the order was chosen." {})))
+    (when-not (and (every? pending? chosen)
+                   (or (nil? reservation-ids)
+                       (= chosen-ids (set reservation-ids))))
+      (throw (ex-info "Some of the reservations can't be canceled anymore." {})))
     (doseq [pool-order pool-orders
             :let [rs (filter #(= (:id pool-order) (:order_id %)) reservations)
-                  pending (filter pending? rs)
-                  partial? (not= (count pending) (count rs))]
-            :when (seq pending)]
-      (let [canceled-order (cancel-in-pool-order tx pool-order pending partial?)]
+                  to-cancel (filter (comp chosen-ids :id) rs)
+                  partial? (not= (count to-cancel) (count rs))]
+            :when (seq to-cancel)]
+      (let [canceled-order (cancel-in-pool-order tx pool-order to-cancel partial?)]
         (when (= "approved" (:state pool-order))
           (swap! after-tx-hooks* conj
                  (fn [_ _]

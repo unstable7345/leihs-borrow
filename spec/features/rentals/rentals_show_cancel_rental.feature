@@ -27,15 +27,16 @@ Feature: Rentals - Show - Cancel rental
       | title    | progressbar | info                  |
       | Approval | [0 of 2]    | 0 of 2 items approved |
 
-    When I click on "Cancel order"
-    And I accept the "Cancel order" dialog
-    And the "Cancel order" dialog has closed
+    When I click on "Cancel reservations"
+    And I check "All"
+    And I accept the "Cancel reservations" dialog
+    And the "Cancel reservations" dialog has closed
 
     Then I see the page title "Order 1"
     And I see the following status rows in the "State" section:
       | title              | progressbar | info |
       | Order was canceled |             |      |
-    And the "Cancel order" button is not visible
+    And the "Cancel reservations" button is not visible
 
   Scenario: Where cancelling is not possible
     Given a customer order with title "Order 1" and the following reservations exists for the user:
@@ -49,3 +50,4 @@ Feature: Rentals - Show - Cancel rental
 
     Then I see the page title "Order 1"
     And the "Cancel order" button is not visible
+    And the "Cancel reservations" button is not visible

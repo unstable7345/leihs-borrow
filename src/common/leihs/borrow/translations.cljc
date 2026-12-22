@@ -772,7 +772,7 @@
                                 :fr-CH "Cette commande n'est pas visible pour le profil actuel"}
                   :state {:de-CH "Status" :en-GB "State" :es "Estado" :ca "Estat" :fr-CH "Statut"}
                   :cancel-action-label {:de-CH "Bestellung stornieren" :en-GB "Cancel order" :es "Cancelar pedido" :ca "Cancel·lar comanda" :fr-CH "Annuler la commande"}
-                  :cancel-pending-action-label {:de-CH "Offene Reservationen stornieren" :en-GB "Cancel what is pending" :es "Cancelar lo pendiente" :ca "Cancel·lar el que queda pendent" :fr-CH "Annuler ce qui est en attente"}
+                  :cancel-reservations-action-label {:de-CH "Reservationen stornieren" :en-GB "Cancel reservations" :es "Cancelar reservas" :ca "Cancel·lar reserves" :fr-CH "Annuler des réservations"}
                   :purpose {:de-CH "Zweck" :en-GB "Purpose" :es "Motivo" :ca "Motiu" :fr-CH "But"}
                   :contact-details {:de-CH "Kontaktdaten" :en-GB "Contact details" :es "Datos de contacto" :ca "Dades de contacte" :fr-CH "Coordonnées"}
                   :pools-section-title {:de-CH "Inventarparks" :en-GB "Inventory pools" :es "Grupos de inventario" :ca "Grups d'inventari" :fr-CH "Pools d'inventaire"}
@@ -824,9 +824,13 @@
                                       =0 {aujourd'hui}
                                       =1 {demain}
                                       other {dans # jours}}"}
-                  :cancellation-dialog {:title {:de-CH "Bestellung stornieren" :en-GB "Cancel order" :es "Cancelar pedido" :ca "Cancel·lar comanda" :fr-CH "Annuler la commande"}
-                                        :confirm {:de-CH "Stornieren" :en-GB "Cancel order" :es "Cancelar pedido" :ca "Cancel·lar comanda" :fr-CH "Annuler la commande"}
-                                        :cancel {:de-CH "Abbrechen" :en-GB "Abort" :es "Volver" :ca "Tornar" :fr-CH "Abandonner"}
+                  :cancellation-dialog {:cancel {:de-CH "Abbrechen" :en-GB "Abort" :es "Volver" :ca "Tornar" :fr-CH "Abandonner"}
+                                        :choose-info {:de-CH "Wähle aus, was du stornieren möchtest. Der Rest der Bestellung bleibt unverändert."
+                                                      :en-GB "Choose what you want to cancel. The rest of the order does not change."
+                                                      :es "Elige qué quieres cancelar. El resto del pedido no cambia."
+                                                      :ca "Tria què vols cancel·lar. La resta de la comanda no canvia."
+                                                      :fr-CH "Choisis ce que tu veux annuler. Le reste de la commande ne change pas."}
+                                        :all {:de-CH "Alle" :en-GB "All" :es "Todas" :ca "Totes" :fr-CH "Toutes"}
                                         :pending-info {:de-CH "Folgendes wird storniert. Der Rest der Bestellung bleibt unverändert."
                                                        :en-GB "The following will be canceled. The rest of the order does not change."
                                                        :es "Se va a cancelar lo siguiente. El resto del pedido no cambia."
