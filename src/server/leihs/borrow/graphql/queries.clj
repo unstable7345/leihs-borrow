@@ -60,6 +60,7 @@
    :is-reservable-model models/reservable?
    :is-space-model guests/space?
    :guest-candidates guests/candidates
+   :guests guests/of-reservation
    :item items/get-one
    :language languages/get-one
    :languages languages/get-multiple

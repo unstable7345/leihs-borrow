@@ -1,0 +1,11 @@
+mutation changeGuests(
+  $id: UUID!
+  $reservationIds: [UUID!]!
+  $add: [String!]
+  $remove: [String!]
+  $userId: UUID
+) {
+  changeGuests(id: $id, reservationIds: $reservationIds, add: $add, remove: $remove, userId: $userId) {
+    ...rentalProps
+  }
+}

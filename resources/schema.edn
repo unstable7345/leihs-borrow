@@ -269,6 +269,9 @@
            :GuestCandidate {:description "Someone with a leihs account who can be invited to a space reservation."
                             :fields {:email {:type (non-null String)}
                                      :name {:type String}}}
+           :Guest {:description "Someone invited to a space reservation; the name only with a leihs account."
+                   :fields {:email {:type (non-null String)}
+                            :name {:type String}}}
            :Space {:description "A space (buc, room...): a model of a category with an Outlook calendar in admin, in a pool where the user may reserve it."
                    :fields {:id {:type (non-null String)}
                             :name {:type (non-null String)}
@@ -366,6 +369,8 @@
                                   :startTime {:type :Time
                                               :description "Set for a reservation of a time slot (single day), null for whole days."}
                                   :endTime {:type :Time}
+                                  :guests {:type (non-null (list (non-null :Guest)))
+                                           :resolve :guests}
                                   :returnedDate {:type :Date}
                                   :actualEndDate {:type (non-null :Date)}
                                   :createdAt {:type (non-null :DateTime)}
@@ -606,6 +611,17 @@
                                   :userId {:type :UUID}}
                            :resolve :cancel-order
                            :type (non-null :Rental)}
+             :changeGuests {:args {:id {:type (non-null :UUID)
+                                        :description "The order."}
+                                   :reservationIds {:type (non-null (list (non-null :UUID)))
+                                                    :description "Reservations of spaces of the order, not over yet."}
+                                   :add {:type (list (non-null String))
+                                         :description "Emails, with the rules of submitOrder."}
+                                   :remove {:type (list (non-null String))}
+                                   :userId {:type :UUID}}
+                            :description "Adds and removes guests of reservations, each keeping its other guests."
+                            :resolve :change-guests
+                            :type (non-null :Rental)}
              :repeatOrder {:args {:id {:type (non-null :UUID)}
                                   :startDate {:type (non-null :Date)}
                                   :endDate {:type (non-null :Date)}

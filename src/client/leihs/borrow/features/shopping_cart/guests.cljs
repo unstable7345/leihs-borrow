@@ -45,14 +45,16 @@
 (reg-sub ::candidates (fn [db _] (get-in db [::candidates :results])))
 
 (defn guests-field
-  "guests: a reagent atom with a vector of {:email :name}."
-  [_guests]
-  (let [text (reagent/atom "")
+  "guests: a reagent atom with a vector of {:email :name}. text: optionally the
+  atom for what is being typed, for a dialog that has to know what was left
+  there."
+  [_guests & [text]]
+  (let [text (or text (reagent/atom ""))
         active (reagent/atom 0)
         open? (reagent/atom false)
         timer (atom nil)
         input (atom nil)]
-    (fn [guests]
+    (fn [guests & _]
       (let [candidates (->> @(subscribe [::candidates])
                             (remove (fn [c] (some #(same-email? c %) @guests)))
                             vec)

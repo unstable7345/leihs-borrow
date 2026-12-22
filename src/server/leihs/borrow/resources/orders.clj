@@ -529,6 +529,16 @@
                      (mails/send-canceled tx canceled-order settings partial?)))))))
     (get-one-by-id tx user-id id)))
 
+;; Guests can be added to (or removed from) the spaces of an order after it was
+;; sent; calendar-sync then updates the events and Outlook the invitations.
+(defn change-guests
+  [{{tx :tx} :request user-id ::target-user/id}
+   {:keys [id reservation-ids add remove]} _]
+  (when-not (:is_customer_order (get-one-by-id tx user-id id))
+    (throw (ex-info "The order is not a customer order." {})))
+  (guests/change! tx id reservation-ids add remove)
+  (get-one-by-id tx user-id id))
+
 (defn get-repeated-res [r user-id delegated-user-id start-date end-date now]
   {:inventory_pool_id (:inventory_pool_id r)
    :user_id user-id

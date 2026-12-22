@@ -7,6 +7,7 @@
    [leihs.borrow.components :as ui]
    [leihs.borrow.features.current-user.core :as current-user]
    [leihs.borrow.features.customer-orders.core :as rentals]
+   [leihs.borrow.features.customer-orders.guests :as guests]
    [leihs.borrow.features.customer-orders.repeat-order :as repeat-order]
    [leihs.borrow.features.customer-orders.reservation-card :refer [period-text
                                                                    reservation-card]]
@@ -37,7 +38,7 @@
                  [::on-fetched-data order-id]]
       :db (-> db
               (assoc-in [::errors order-id] nil)
-              (dissoc ::repeat-order/data))})))
+              (dissoc ::repeat-order/data ::guests/dialog))})))
 
 (reg-event-db
  ::on-fetched-data
@@ -101,6 +102,12 @@
               (assoc-in [::data (:id rental)] (into (sorted-map) rental))
               (dissoc-in [::data :cancellation-dialog]))})))
 
+;; An order that came back changed from the server.
+(reg-event-db
+ ::on-rental-changed
+ (fn-traced [db [_ rental]]
+   (assoc-in db [::data (:id rental)] (into (sorted-map) rental))))
+
 (reg-sub ::data
          (fn [db [_ id]] (get-in db [::data id])))
 
@@ -134,6 +141,9 @@
          :<- [::current-user/can-change-profile?]
          (fn [can-change-profile? _] can-change-profile?))
 
+(defn- today-iso []
+  (date-fns/format (js/Date.) "yyyy-MM-dd"))
+
 ;; What can be canceled: in approval or approved, not handed over and not
 ;; expired (the server checks the same in orders/cancel).
 (defn- pending? [today reservation]
@@ -141,7 +151,7 @@
        (>= (compare (:end-date reservation) today) 0)))
 
 (defn- cancellation [rental reservations]
-  (let [today (date-fns/format (js/Date.) "yyyy-MM-dd")
+  (let [today (today-iso)
         pending (when (:is-customer-order rental)
                   (filter #(pending? today %) reservations))]
     {:pending pending
@@ -315,6 +325,8 @@
                 (some->> (:model reservation) :id
                          (routing/path-for ::routes/models-show :model-id))
                 date-locale]]))]]
+
+         [guests/guests-section rental reservations-sorted (today-iso) date-locale [::on-rental-changed]]
 
          (when (seq contracts)
            [:> UI/Components.Design.Section

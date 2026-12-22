@@ -62,9 +62,14 @@ fragment reservationProps on Reservation {
   startTime
   endTime
   actualEndDate
+  guests {
+    email
+    name
+  }
   model {
     id
     name
+    isSpace
     images {
       id
       imageUrl

@@ -141,4 +141,114 @@ describe "guests of a space reservation" do
       expect(result[:errors].map { |e| e[:message] }.join).to include "At most 20 guests."
     end
   end
+
+  context "changing the guests of an order already sent" do
+    let(:order) { FactoryBot.create(:order, user: user) }
+    let(:pool_order) do
+      FactoryBot.create(:pool_order, user: user, inventory_pool: pool, state: "approved", order: order)
+    end
+
+    def reserve(model, days: 1, **attrs)
+      FactoryBot.create(:reservation, user: user, order: pool_order, status: "approved",
+        inventory_pool: pool, leihs_model: model,
+        start_date: Date.today + days, end_date: Date.today + days, **attrs)
+    end
+
+    def with_guests(reservation, *emails)
+      database.run("UPDATE reservations SET guest_emails = " \
+                   "#{database.literal("{#{emails.join(",")}}")}::text[] WHERE id = '#{reservation.id}'")
+      reservation
+    end
+
+    let(:change) do
+      <<~GRAPHQL
+        mutation($id: UUID!, $reservationIds: [UUID!]!, $add: [String!], $remove: [String!]) {
+          changeGuests(id: $id, reservationIds: $reservationIds, add: $add, remove: $remove) {
+            reservations { id guests { email name } }
+          }
+        }
+      GRAPHQL
+    end
+
+    def change_guests(reservations, by: user, **vars)
+      query(change, by.id, {id: order.id, reservationIds: reservations.map(&:id), **vars})
+    end
+
+    def messages(result)
+      result[:errors].map { |e| e[:message] }.join
+    end
+
+    def guests_of(reservation)
+      JSON.parse(database[:reservations].where(id: reservation.id)
+        .get(Sequel.lit("array_to_json(guest_emails)::text")))
+    end
+
+    it "adds someone forgotten to one reservation and leaves the others" do
+      first, second = nil
+      database.transaction do
+        first = with_guests(reserve(auditorio), "nuevo.profe@enti.example")
+        second = reserve(auditorio, days: 2)
+      end
+
+      result = change_guests([first], add: ["Quico.Avila@enti.example", "nuevo.profe@enti.example"])
+      expect(result[:errors]).to be_nil
+      shown = result[:data][:changeGuests][:reservations].find { |r| r[:id] == first.id }
+      expect(shown[:guests]).to eq [
+        {email: "nuevo.profe@enti.example", name: nil},
+        {email: "quico.avila@enti.example", name: "Quico Àvila"}
+      ]
+      expect(guests_of(second)).to eq []
+    end
+
+    it "makes the same change to several, each keeping its own guests" do
+      first, second = nil
+      database.transaction do
+        first = with_guests(reserve(auditorio), "a@enti.example", "Old@enti.example")
+        second = with_guests(reserve(auditorio, days: 2), "b@enti.example")
+      end
+
+      result = change_guests([first, second], add: ["quico.avila@enti.example"], remove: ["old@enti.example"])
+      expect(result[:errors]).to be_nil
+      expect(guests_of(first)).to eq ["a@enti.example", "quico.avila@enti.example"]
+      expect(guests_of(second)).to eq ["b@enti.example", "quico.avila@enti.example"]
+
+      expect(change_guests([second], remove: guests_of(second))[:errors]).to be_nil
+      expect(guests_of(second)).to eq []
+    end
+
+    it "follows the rules of a new order and changes nothing when one fails" do
+      reservation = nil
+      database.transaction do
+        reservation = with_guests(reserve(auditorio), *(1..19).map { |i| "guest#{i}@enti.example" })
+      end
+
+      expect(messages(change_guests([reservation], add: ["someone@gmail.example"])))
+        .to include "A guest must have a leihs account"
+      expect(messages(change_guests([reservation], add: ["so@enti.example"])))
+        .to include "The mailbox of the calendars cannot be a guest"
+      expect(messages(change_guests([reservation], add: ["x@enti.example", "y@enti.example"])))
+        .to include "At most 20 guests."
+      expect(guests_of(reservation).count).to eq 19
+    end
+
+    it "refuses what is no space, is over or was canceled, and the orders of others" do
+      space, camera_line, over, canceled = nil
+      database.transaction do
+        space = reserve(auditorio)
+        camera_line = reserve(camera)
+        over = reserve(auditorio, days: -2)
+        canceled_order = FactoryBot.create(:pool_order, user: user, inventory_pool: pool,
+          state: "canceled", order: order)
+        canceled = FactoryBot.create(:reservation, user: user, order: canceled_order, status: "canceled",
+          inventory_pool: pool, leihs_model: auditorio, start_date: Date.tomorrow, end_date: Date.tomorrow)
+      end
+
+      [camera_line, over, canceled].each do |r|
+        expect(messages(change_guests([space, r], add: ["quico.avila@enti.example"])))
+          .to include "The guests of this reservation can't be changed anymore."
+      end
+      expect(change_guests([space], by: quico, add: ["quico.avila@enti.example"])[:errors]).not_to be_nil
+      expect(guests_of(space)).to eq []
+    end
+  end
 end

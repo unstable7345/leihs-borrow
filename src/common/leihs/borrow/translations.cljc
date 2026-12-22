@@ -824,6 +824,22 @@
                                       =0 {aujourd'hui}
                                       =1 {demain}
                                       other {dans # jours}}"}
+                  :guests {:title {:de-CH "Gäste" :en-GB "Guests" :es "Invitados" :ca "Convidats" :fr-CH "Invités"}
+                           :none {:de-CH "Keine Gäste" :en-GB "No guests" :es "Sin invitados" :ca "Sense convidats" :fr-CH "Aucun invité"}
+                           :add {:de-CH "Gäste hinzufügen" :en-GB "Add guests" :es "Agregar invitados" :ca "Afegir convidats" :fr-CH "Ajouter des invités"}
+                           :edit {:de-CH "Gäste ändern" :en-GB "Edit guests" :es "Editar invitados" :ca "Editar convidats" :fr-CH "Modifier les invités"}
+                           :save {:de-CH "Speichern" :en-GB "Save" :es "Guardar" :ca "Desar" :fr-CH "Enregistrer"}
+                           :cancel {:de-CH "Abbrechen" :en-GB "Abort" :es "Volver" :ca "Tornar" :fr-CH "Abandonner"}
+                           :refused {:de-CH "Nicht gespeichert. Jeder Gast braucht ein leihs-Konto oder eine E-Mail deiner eigenen Domain; höchstens 20 pro Reservation."
+                                     :en-GB "Not saved. Each guest needs a leihs account or an email of your own domain; at most 20 per reservation."
+                                     :es "No se guardó. Cada invitado necesita una cuenta de leihs o un correo de tu mismo dominio; como máximo, 20 por reserva."
+                                     :ca "No s'ha desat. Cada convidat necessita un compte de leihs o un correu del teu mateix domini; com a màxim, 20 per reserva."
+                                     :fr-CH "Non enregistré. Chaque invité doit avoir un compte leihs ou un e-mail de ton propre domaine ; 20 au maximum par réservation."}
+                           :others {:de-CH "{count, plural, =1 {Dieselben Änderungen auch für die andere Reservation dieser Bestellung} other {Dieselben Änderungen auch für die anderen # Reservationen dieser Bestellung}}"
+                                    :en-GB "{count, plural, =1 {Make the same changes to the other reservation of this order} other {Make the same changes to the other # reservations of this order}}"
+                                    :es "{count, plural, =1 {Hacer los mismos cambios en la otra reserva de este pedido} other {Hacer los mismos cambios en las otras # reservas de este pedido}}"
+                                    :ca "{count, plural, =1 {Fer els mateixos canvis a l'altra reserva d'aquesta comanda} other {Fer els mateixos canvis a les altres # reserves d'aquesta comanda}}"
+                                    :fr-CH "{count, plural, =1 {Faire les mêmes changements pour l’autre réservation de cette commande} other {Faire les mêmes changements pour les # autres réservations de cette commande}}"}}
                   :cancellation-dialog {:cancel {:de-CH "Abbrechen" :en-GB "Abort" :es "Volver" :ca "Tornar" :fr-CH "Abandonner"}
                                         :choose-info {:de-CH "Wähle aus, was du stornieren möchtest. Der Rest der Bestellung bleibt unverändert."
                                                       :en-GB "Choose what you want to cancel. The rest of the order does not change."

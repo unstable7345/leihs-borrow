@@ -13,6 +13,7 @@
    :add-to-cart reservations/add-to-cart
    :apply-template templates/apply
    :cancel-order orders/cancel
+   :change-guests orders/change-guests
    :repeat-order orders/repeat-order
    :create-reservation reservations/create
    :favorite-model favorites/create
