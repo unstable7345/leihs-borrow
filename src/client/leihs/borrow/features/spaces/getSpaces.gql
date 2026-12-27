@@ -12,6 +12,16 @@ query getSpaces($userId: UUID, $date: Date!) {
       hourlyReservations
       isMemberOfAGroup
       maxReservationHours
+      workdays {
+        day
+        open
+        info
+      }
+      holidays {
+        startDate
+        endDate
+        name
+      }
     }
     day(date: $date) {
       closed

@@ -1,5 +1,7 @@
 import React, { useState } from 'react'
 import { action } from '@storybook/addon-actions'
+import { addDays, differenceInCalendarDays, format } from 'date-fns'
+import { es } from 'date-fns/locale'
 import SpacesCalendar from './SpacesCalendar'
 
 export default {
@@ -12,6 +14,9 @@ const txt = {
   previousDay: 'Día anterior',
   nextDay: 'Día siguiente',
   today: 'Hoy',
+  chooseDay: 'Elegir un día',
+  previousMonth: 'Mes anterior',
+  nextMonth: 'Mes siguiente',
   filter: 'Tipo de espacio',
   all: 'Todos',
   loading: 'Cargando…',
@@ -75,6 +80,39 @@ export const spacesCalendar = () => {
         setSelected(selection)
       }}
       selected={selected}
+      txt={txt}
+    />
+  )
+}
+
+const today = new Date(2026, 11, 11)
+
+// closed on weekends and 25–26 December
+const closedOn = day => {
+  if (['12-25', '12-26'].includes(format(day, 'MM-dd'))) return 'Navidad'
+  return [0, 6].includes(day.getDay()) ? '' : null
+}
+
+export const withMonth = () => {
+  const [offset, setOffset] = useState(0)
+  const date = addDays(today, offset)
+  const closedInfo = closedOn(date)
+  return (
+    <SpacesCalendar
+      dayLabel={format(date, 'PPPP', { locale: es })}
+      date={date}
+      minDate={today}
+      locale={es}
+      closedDay={closedOn}
+      onChangeDate={day => setOffset(differenceInCalendarDays(day, today))}
+      spaces={
+        closedInfo === null ? sampleSpaces : sampleSpaces.map(s => ({ ...s, closed: true, closedInfo, steps: [] }))
+      }
+      canGoBack={offset > 0}
+      onPreviousDay={() => setOffset(offset - 1)}
+      onNextDay={() => setOffset(offset + 1)}
+      onToday={() => setOffset(0)}
+      onSelect={action('select')}
       txt={txt}
     />
   )

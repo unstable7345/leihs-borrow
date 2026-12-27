@@ -523,6 +523,9 @@
              :previous-day {:en-GB "Previous day" :es "Día anterior" :ca "Dia anterior" :de-CH "Vorheriger Tag" :fr-CH "Jour précédent"}
              :next-day {:en-GB "Next day" :es "Día siguiente" :ca "Dia següent" :de-CH "Nächster Tag" :fr-CH "Jour suivant"}
              :today {:en-GB "Today" :es "Hoy" :ca "Avui" :de-CH "Heute" :fr-CH "Aujourd'hui"}
+             :choose-day {:en-GB "Choose a day" :es "Elegir un día" :ca "Tria un dia" :de-CH "Tag wählen" :fr-CH "Choisir un jour"}
+             :previous-month {:en-GB "Previous month" :es "Mes anterior" :ca "Mes anterior" :de-CH "Vorheriger Monat" :fr-CH "Mois précédent"}
+             :next-month {:en-GB "Next month" :es "Mes siguiente" :ca "Mes següent" :de-CH "Nächster Monat" :fr-CH "Mois suivant"}
              :filter {:en-GB "Kind of space" :es "Tipo de espacio" :ca "Tipus d'espai" :de-CH "Art des Raums" :fr-CH "Type d'espace"}
              :all {:en-GB "All" :es "Todos" :ca "Tots" :de-CH "Alle" :fr-CH "Tous"}
              :loading {:en-GB "Loading the occupancy…" :es "Cargando la ocupación…" :ca "Carregant l'ocupació…" :de-CH "Belegung wird geladen…" :fr-CH "Chargement de l'occupation…"}

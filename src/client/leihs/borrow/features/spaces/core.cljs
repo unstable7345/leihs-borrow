@@ -49,16 +49,25 @@
  (fn-traced [db [_ date {:keys [data errors]}]]
    ;; only for the day still shown
    (if (= date (::date db))
-     (assoc db ::spaces (:spaces data) ::errors errors)
+     (assoc db
+            ::spaces (:spaces data)
+            ;; kept while another day is fetched, for the closed days of the month
+            ::pools (->> data :spaces (map :inventory-pool) distinct)
+            ::errors errors)
      db)))
 
 (reg-event-fx
  ::change-day
  (fn-traced [{:keys [db]} [_ days]]
-   (let [date (if days
-                (-> (::date db) df/parseISO (df/addDays days) h/date-format-day)
-                (today))]
-     {:dispatch [::fetch (if (neg? (compare date (today))) (today) date)]})))
+   {:dispatch [::show-day (if days
+                            (-> (::date db) df/parseISO (df/addDays days) h/date-format-day)
+                            (today))]}))
+
+(reg-event-fx
+ ::show-day
+ ; never before today
+ (fn-traced [_ [_ date]]
+   {:dispatch [::fetch (if (neg? (compare date (today))) (today) date)]}))
 
 (reg-event-fx
  ::select
@@ -84,7 +93,34 @@
 (reg-sub ::date (fn [db _] (::date db)))
 (reg-sub ::selection (fn [db _] (::selection db)))
 (reg-sub ::spaces (fn [db _] (::spaces db)))
+(reg-sub ::pools (fn [db _] (::pools db)))
 (reg-sub ::errors (fn [db _] (::errors db)))
+
+(def ^:private weekdays
+  "As numbered by js/Date."
+  ["SUNDAY" "MONDAY" "TUESDAY" "WEDNESDAY" "THURSDAY" "FRIDAY" "SATURDAY"])
+
+(defn- pool-closed
+  "Why the pool is closed on js-date (\"\" without a reason), nil when open.
+  The same rule as `closed` in leihs.borrow.resources.spaces."
+  [{:keys [workdays holidays]} js-date]
+  (let [date (h/date-format-day js-date)
+        weekday (get weekdays (.getDay js-date))
+        holiday (some #(when (and (<= (compare (:start-date %) date) 0)
+                                  (>= (compare (:end-date %) date) 0))
+                         %)
+                      holidays)
+        workday (some #(when (= (:day %) weekday) %) workdays)]
+    (cond
+      holiday (or (:name holiday) "")
+      (and workday (not (:open workday))) (or (:info workday) ""))))
+
+(defn- closed-day
+  "Why no space can be reserved on js-date, nil when some pool is open."
+  [pools js-date]
+  (let [reasons (map #(pool-closed % js-date) pools)]
+    (when (and (seq reasons) (every? some? reasons))
+      (or (some not-empty reasons) ""))))
 
 (defn- ->js-spaces
   "The spaces as the SpacesCalendar wants them, with the pool when the
@@ -138,6 +174,7 @@
                timer (js/setInterval #(reset! now (now-time)) 30000)]
     (let [date @(subscribe [::date])
           spaces @(subscribe [::spaces])
+          pools @(subscribe [::pools])
           errors @(subscribe [::errors])
           panel @(subscribe [::model-show/order-panel-data])
           selection @(subscribe [::selection])
@@ -150,6 +187,11 @@
          (when date
            [:> UI/Components.SpacesCalendar
             {:dayLabel (-> date df/parseISO (df/format "PPPP" #js {:locale locale}))
+             :date (df/parseISO date)
+             :minDate (df/parseISO (today))
+             :locale locale
+             :closedDay #(closed-day pools %)
+             :onChangeDate #(dispatch [::show-day (h/date-format-day %)])
              :spaces (some-> spaces ->js-spaces)
              :now (when today? @now)
              :canGoBack (not today?)
@@ -168,6 +210,9 @@
              :txt {:previousDay (t :previous-day)
                    :nextDay (t :next-day)
                    :today (t :today)
+                   :chooseDay (t :choose-day)
+                   :previousMonth (t :previous-month)
+                   :nextMonth (t :next-month)
                    :filter (t :filter)
                    :all (t :all)
                    :loading (t :loading)

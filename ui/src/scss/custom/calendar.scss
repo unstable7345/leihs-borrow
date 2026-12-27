@@ -483,8 +483,15 @@
 .page-layout__content-container.spaces-page {
   max-width: none;
 }
+@include media-breakpoint-up(xl) {
+  // room for the month beside the columns
+  .page-layout__main-row:has(.spaces-page) {
+    max-width: map-get($grid-breakpoints, xxl);
+  }
+}
 
 .spaces-calendar {
+  position: relative;
   --spaces-calendar-row: 1.5rem;
   --spaces-calendar-busy: rgba(var(--bs-body-color-rgb), 0.12);
   --spaces-calendar-busy-edge: rgba(var(--bs-body-color-rgb), 0.6);
@@ -512,6 +519,77 @@
     text-align: center;
     &::first-letter {
       text-transform: uppercase;
+    }
+  }
+
+  // the label of the day opens the month where it is not always shown
+  &__title-button {
+    padding: 0.5rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--bs-body-color);
+    font-weight: inherit;
+    &::after {
+      content: '';
+      display: inline-block;
+      margin-left: 0.5rem;
+      vertical-align: 0.15em;
+      border: 0.3em solid transparent;
+      border-top-color: currentColor;
+      border-bottom: 0;
+    }
+    &:hover {
+      background-color: var(--leihs-gray-300);
+    }
+    & + .spaces-calendar__title-text {
+      display: none;
+    }
+  }
+  &__title-button,
+  &__title-text {
+    display: inline-block;
+    &::first-letter {
+      text-transform: uppercase;
+    }
+  }
+
+  &__month {
+    display: none;
+    position: absolute;
+    top: 3.75rem;
+    left: 0;
+    z-index: 10;
+    width: 18rem;
+    max-width: 100%;
+    background-color: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.5rem;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    &--open {
+      display: block;
+    }
+  }
+
+  @include media-breakpoint-up(xl) {
+    &--with-month {
+      // the month is as tall as this, also while the day is loading
+      min-height: 20rem;
+      padding-left: 17.5rem;
+    }
+    &__month {
+      display: block;
+      top: 0;
+      z-index: auto;
+      width: 16rem;
+      border: 0;
+      box-shadow: none;
+    }
+    &__title-button {
+      display: none;
+      & + .spaces-calendar__title-text {
+        display: inline-block;
+      }
     }
   }
 
@@ -745,5 +823,24 @@
     margin-top: 0.5rem;
     font-size: 0.8125rem;
     color: rgba(var(--bs-body-color-rgb), 0.7);
+  }
+}
+
+/* Component: SpacesMonth (the month to jump to a day of the SpacesCalendar, see also .leihs-calendar) */
+
+.spaces-month {
+  .rdrCalendarWrapper {
+    background-color: transparent;
+  }
+
+  // like the closed columns of the day
+  .spaces-month__closed:not(.rdrDayPassive) {
+    background-image: repeating-linear-gradient(
+      45deg,
+      transparent 0,
+      transparent 4px,
+      rgba(var(--bs-body-color-rgb), 0.08) 4px,
+      rgba(var(--bs-body-color-rgb), 0.08) 6px
+    );
   }
 }

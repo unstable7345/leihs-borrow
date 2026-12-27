@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import cx from 'classnames'
+import { format, isSameMonth } from 'date-fns'
+import SpacesMonth from './SpacesMonth'
 
 // The occupancy of a day of all spaces side by side, like the day view of a
 // calendar: one column per space, one row per step of 30 minutes. Occupied
@@ -11,6 +13,9 @@ import cx from 'classnames'
 // dragging over them with the mouse, or by tapping (or clicking) the time of
 // pick up (one hour then). The selection stops at the first time that is
 // not free and at the longest reservation allowed (maxHours of the space).
+//
+// With onChangeDate, a month to jump to any day is beside the day on wide
+// screens, and opens from the label of the day on the others.
 
 const minutes = time => {
   const [h, m] = time.split(':').map(Number)
@@ -76,6 +81,11 @@ const rowsOf = spaces => {
 
 const SpacesCalendar = ({
   dayLabel,
+  date,
+  minDate,
+  locale,
+  closedDay,
+  onChangeDate,
   spaces,
   now,
   onPreviousDay,
@@ -91,6 +101,39 @@ const SpacesCalendar = ({
   // while selecting: {spaceId, anchor, target, touch}
   const [drag, setDrag] = useState(null)
   useEffect(() => setDrag(null), [dayLabel])
+
+  const hasMonth = !!onChangeDate && !!date
+  // open from the label of the day (on wide screens the month always shows)
+  const [monthOpen, setMonthOpen] = useState(false)
+  // showing another month than the one of the day
+  const [monthBrowsed, setMonthBrowsed] = useState(false)
+  // counts up to bring the month back to the one of the day
+  const [monthResets, setMonthResets] = useState(0)
+  const dayRef = useRef()
+  const monthRef = useRef()
+
+  const resetMonth = () => {
+    setMonthBrowsed(false)
+    setMonthResets(n => n + 1)
+  }
+  const goTo = callback => () => {
+    if (monthBrowsed) resetMonth()
+    callback()
+  }
+
+  useEffect(() => {
+    if (!monthOpen) return
+    const closeOutside = e => {
+      if (![dayRef, monthRef].some(ref => ref.current && ref.current.contains(e.target))) setMonthOpen(false)
+    }
+    const closeOnEscape = e => e.key === 'Escape' && setMonthOpen(false)
+    document.addEventListener('mousedown', closeOutside)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('mousedown', closeOutside)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [monthOpen])
 
   const categories = spaces ? [...new Set(spaces.map(s => s.categoryName).filter(Boolean))] : []
   const shown = spaces ? spaces.filter(s => !category || s.categoryName === category) : []
@@ -162,24 +205,56 @@ const SpacesCalendar = ({
   }
 
   return (
-    <div className="spaces-calendar">
+    <div className={cx('spaces-calendar', { 'spaces-calendar--with-month': hasMonth })}>
+      {hasMonth && (
+        <div ref={monthRef} className={cx('spaces-calendar__month', { 'spaces-calendar__month--open': monthOpen })}>
+          <SpacesMonth
+            key={`${format(date, 'yyyy-MM')}-${monthResets}`}
+            date={date}
+            minDate={minDate}
+            locale={locale}
+            closedDay={closedDay}
+            onChange={day => {
+              setMonthOpen(false)
+              setMonthBrowsed(false)
+              onChangeDate(day)
+            }}
+            onShownMonthChange={shown => setMonthBrowsed(!isSameMonth(shown, date))}
+            txt={txt}
+          />
+        </div>
+      )}
+
       <div className="spaces-calendar__toolbar">
-        <div className="spaces-calendar__day">
+        <div className="spaces-calendar__day" ref={dayRef}>
           <button
             type="button"
             className="spaces-calendar__nav"
-            onClick={onPreviousDay}
+            onClick={goTo(onPreviousDay)}
             disabled={!canGoBack}
             aria-label={txt.previousDay}
             title={txt.previousDay}
           >
             ‹
           </button>
-          <div className="spaces-calendar__title">{dayLabel}</div>
+          <div className="spaces-calendar__title">
+            {hasMonth && (
+              <button
+                type="button"
+                className="spaces-calendar__title-button"
+                onClick={() => setMonthOpen(!monthOpen)}
+                aria-expanded={monthOpen}
+                title={txt.chooseDay}
+              >
+                {dayLabel}
+              </button>
+            )}
+            <span className="spaces-calendar__title-text">{dayLabel}</span>
+          </div>
           <button
             type="button"
             className="spaces-calendar__nav"
-            onClick={onNextDay}
+            onClick={goTo(onNextDay)}
             disabled={!canGoForward}
             aria-label={txt.nextDay}
             title={txt.nextDay}
@@ -187,7 +262,12 @@ const SpacesCalendar = ({
             ›
           </button>
           {onToday && (
-            <button type="button" className="btn btn-secondary btn-sm ms-2" onClick={onToday} disabled={!canGoBack}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm ms-2"
+              onClick={goTo(onToday)}
+              disabled={!canGoBack && !monthBrowsed}
+            >
               {txt.today}
             </button>
           )}
@@ -366,6 +446,16 @@ const SpacesCalendar = ({
 SpacesCalendar.propTypes = {
   /** the day shown, e.g. "Friday, 11 December 2026" */
   dayLabel: PropTypes.string.isRequired,
+  /** the day shown; with onChangeDate a month to choose another day is shown */
+  date: PropTypes.instanceOf(Date),
+  /** called with the day chosen in the month */
+  onChangeDate: PropTypes.func,
+  /** the first day that can be chosen in the month */
+  minDate: PropTypes.instanceOf(Date),
+  /** date-fns locale of the month */
+  locale: PropTypes.object,
+  /** (date) => null when open, otherwise why all spaces are closed ("" without a reason) */
+  closedDay: PropTypes.func,
   /** null while loading */
   spaces: PropTypes.arrayOf(
     PropTypes.shape({
@@ -408,6 +498,9 @@ SpacesCalendar.propTypes = {
     previousDay: PropTypes.string,
     nextDay: PropTypes.string,
     today: PropTypes.string,
+    chooseDay: PropTypes.string,
+    previousMonth: PropTypes.string,
+    nextMonth: PropTypes.string,
     filter: PropTypes.string,
     all: PropTypes.string,
     loading: PropTypes.string,
