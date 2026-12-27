@@ -497,6 +497,7 @@
   --spaces-calendar-busy-edge: rgba(var(--bs-body-color-rgb), 0.6);
   --spaces-calendar-line: rgba(var(--bs-body-color-rgb), 0.12);
   --spaces-calendar-now: #{$red};
+  --spaces-calendar-mine: rgba(var(--bs-primary-rgb), 0.2);
 
   &__toolbar {
     display: flex;
@@ -511,6 +512,8 @@
     display: flex;
     align-items: center;
     gap: 0.25rem;
+    // below the navigation bar when scrolled to
+    scroll-margin-top: 5rem;
   }
 
   &__title {
@@ -573,13 +576,22 @@
 
   @include media-breakpoint-up(xl) {
     &--with-month {
-      // the month is as tall as this, also while the day is loading
-      min-height: 20rem;
-      padding-left: 17.5rem;
+      display: grid;
+      grid-template-columns: 16rem minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      column-gap: 1.5rem;
+    }
+    &__main {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+    }
+    &__mine {
+      grid-column: 1;
+      grid-row: 2;
     }
     &__month {
       display: block;
-      top: 0;
+      position: static;
       z-index: auto;
       width: 16rem;
       border: 0;
@@ -713,6 +725,14 @@
       font-weight: $font-weight-bold;
     }
 
+    &--mine {
+      background-color: var(--spaces-calendar-mine);
+      border-left-color: var(--bs-primary);
+    }
+    &--pending {
+      border-left-style: dashed;
+    }
+
     &--past,
     &--none,
     &--closed {
@@ -808,6 +828,11 @@
       border: 0;
       border-left: 3px solid var(--spaces-calendar-busy-edge);
     }
+    &--mine {
+      background-color: var(--spaces-calendar-mine);
+      border: 0;
+      border-left: 3px solid var(--bs-primary);
+    }
     &--closed {
       background-image: repeating-linear-gradient(
         45deg,
@@ -833,6 +858,32 @@
     background-color: transparent;
   }
 
+  // the same height and arrows as the day beside it
+  .rdrMonthAndYearWrapper {
+    height: 2.75rem;
+    padding-top: 0;
+    align-items: center;
+  }
+  .rdrNextPrevButton {
+    height: 2.75rem;
+    background-size: 7px 12px;
+    background-position: 50% 50%;
+  }
+
+  .spaces-month__dot {
+    position: absolute;
+    bottom: 1px;
+    left: 50%;
+    width: 5px;
+    height: 5px;
+    margin-left: -2.5px;
+    border-radius: 50%;
+    background-color: var(--bs-primary);
+  }
+  .rdrSelected ~ .rdrDayNumber .spaces-month__dot {
+    background-color: white;
+  }
+
   // like the closed columns of the day
   .spaces-month__closed:not(.rdrDayPassive) {
     background-image: repeating-linear-gradient(
@@ -842,5 +893,82 @@
       rgba(var(--bs-body-color-rgb), 0.08) 4px,
       rgba(var(--bs-body-color-rgb), 0.08) 6px
     );
+  }
+}
+
+/* Component: SpacesMine (the next reservations of the user, with the SpacesCalendar) */
+
+.spaces-mine {
+  margin-top: 1.5rem;
+  font-size: 0.875rem;
+  @include media-breakpoint-up(xl) {
+    margin-top: 1rem;
+    padding: 0 0.75rem;
+  }
+
+  &__title {
+    margin-bottom: 0.5rem;
+    font-size: 1rem;
+    font-weight: $font-weight-bold;
+  }
+
+  &__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.25rem 0;
+    border-top: 1px solid rgba(var(--bs-body-color-rgb), 0.12);
+  }
+
+  &__show {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 0.25rem 0;
+    border: 0;
+    background: transparent;
+    color: var(--bs-body-color);
+    text-align: left;
+    &:hover .spaces-mine__period {
+      text-decoration: underline;
+    }
+  }
+
+  &__period {
+    font-weight: $font-weight-bold;
+    &::first-letter {
+      text-transform: uppercase;
+    }
+  }
+
+  &__pending,
+  &__empty {
+    color: rgba(var(--bs-body-color-rgb), 0.7);
+  }
+  &__pending {
+    font-size: 0.8125rem;
+  }
+
+  &__order,
+  &__all {
+    text-decoration: underline;
+  }
+
+  &__order {
+    padding: 0.25rem 0;
+    white-space: nowrap;
+  }
+
+  &__all {
+    display: inline-block;
+    padding: 0.5rem 0;
   }
 }

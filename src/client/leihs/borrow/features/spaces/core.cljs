@@ -11,6 +11,7 @@
    [leihs.borrow.components :as ui]
    [leihs.borrow.features.current-user.core :as current-user]
    [leihs.borrow.features.model-show.core :as model-show]
+   [leihs.borrow.lib.errors :as errors]
    [leihs.borrow.lib.helpers :as h]
    [leihs.borrow.lib.re-frame :refer [dispatch reg-event-db reg-event-fx
                                       reg-sub subscribe]]
@@ -29,7 +30,8 @@
  ::routes/spaces-index
  (fn-traced [{:keys [db]} _]
    {:dispatch-n (list [::model-show/close-order-panel]
-                      [::fetch (or (::date db) (today))])}))
+                      [::fetch (or (::date db) (today))]
+                      [::fetch-mine])}))
 
 (reg-event-fx
  ::fetch
@@ -55,6 +57,34 @@
             ::pools (->> data :spaces (map :inventory-pool) distinct)
             ::errors errors)
      db)))
+
+(reg-event-fx
+ ::fetch-mine
+ ; the reservations of the current profile, the ones shown stay meanwhile
+ (fn-traced [{:keys [db]} _]
+   (let [user-id (current-user/get-current-profile-id db)]
+     {:db (cond-> db
+            (not= user-id (::mine-of db)) (assoc ::mine nil ::mine-of user-id))
+      :dispatch [::re-graph/query
+                 (rc/inline "leihs/borrow/features/spaces/getMyReservations.gql")
+                 {:userId user-id :from (today)}
+                 [::on-fetched-mine user-id]]})))
+
+(reg-event-fx
+ ::on-fetched-mine
+ (fn-traced [{:keys [db]} [_ user-id {:keys [data errors]}]]
+   (cond
+     (not= user-id (::mine-of db)) {}
+     ;; without the list, rather than one that looks empty
+     (seq errors) {:db (assoc db ::mine :failed)
+                   :dispatch [::errors/add-many errors]}
+     :else {:db (assoc db ::mine
+                       (vec (for [{rental :node} (-> data :rentals :edges)
+                                  reservation (:reservations rental)
+                                  :when (and (-> reservation :model :is-space)
+                                             (contains? #{"SUBMITTED" "APPROVED" "SIGNED"}
+                                                        (:status reservation)))]
+                              (assoc reservation :rental-id (:id rental)))))})))
 
 (reg-event-fx
  ::change-day
@@ -93,6 +123,7 @@
 (reg-sub ::date (fn [db _] (::date db)))
 (reg-sub ::selection (fn [db _] (::selection db)))
 (reg-sub ::spaces (fn [db _] (::spaces db)))
+(reg-sub ::mine (fn [db _] (::mine db)))
 (reg-sub ::pools (fn [db _] (::pools db)))
 (reg-sub ::errors (fn [db _] (::errors db)))
 
@@ -143,6 +174,28 @@
              :steps (map h/camel-case-keys (:steps day))})
           spaces))))
 
+(defn- ->js-mine
+  "The reservations not over yet as the SpacesCalendar wants them, the next
+  one first."
+  [reservations today now]
+  (->> reservations
+       (remove (fn [{:keys [end-date end-time]}]
+                 (or (neg? (compare end-date today))
+                     (and end-time (= end-date today) (<= (compare end-time now) 0)))))
+       (sort-by (juxt :start-date #(or (:start-time %) "") #(-> % :model :name) :id))
+       (map (fn [{:keys [id rental-id status model inventory-pool
+                         start-date end-date start-time end-time]}]
+              {:id id
+               :spaceId (str (:id model) "/" (:id inventory-pool))
+               :name (:name model)
+               :pending (= status "SUBMITTED")
+               :startDate start-date
+               :endDate end-date
+               :startTime start-time
+               :endTime end-time
+               :href (routing/path-for ::routes/rentals-show :rental-id rental-id)}))
+       clj->js))
+
 (defn- now-time [] (df/format (js/Date.) "HH:mm"))
 
 (defn- order-panel
@@ -174,6 +227,7 @@
                timer (js/setInterval #(reset! now (now-time)) 30000)]
     (let [date @(subscribe [::date])
           spaces @(subscribe [::spaces])
+          mine @(subscribe [::mine])
           pools @(subscribe [::pools])
           errors @(subscribe [::errors])
           panel @(subscribe [::model-show/order-panel-data])
@@ -193,6 +247,10 @@
              :closedDay #(closed-day pools %)
              :onChangeDate #(dispatch [::show-day (h/date-format-day %)])
              :spaces (some-> spaces ->js-spaces)
+             :reservations (if (= mine :failed)
+                             js/undefined
+                             (some-> mine (->js-mine (today) @now)))
+             :allReservationsHref (routing/path-for ::routes/rentals-index)
              :now (when today? @now)
              :canGoBack (not today?)
              :onPreviousDay #(dispatch [::change-day -1])
@@ -219,6 +277,14 @@
                    :noSpaces (t :no-spaces)
                    :free (t :free)
                    :busy (t :busy)
+                   :yours (t :yours)
+                   :pending (t :!borrow.rental-show.reservation-status-label/SUBMITTED)
+                   :mine (t :mine)
+                   :mineLoading (t :mine-loading)
+                   :mineNone (t :mine-none)
+                   :mineShow (t :mine-show)
+                   :mineOrder (t :mine-order)
+                   :mineAll (t :mine-all)
                    :past (t :past)
                    :closed (t :closed)
                    :outsideHours (t :outside-hours)

@@ -23,6 +23,14 @@ const txt = {
   noSpaces: 'No hay espacios que puedas reservar.',
   free: 'Libre',
   busy: 'Ocupado',
+  yours: 'Tu reserva',
+  pending: 'En aprobación',
+  mine: 'Mis reservas',
+  mineLoading: 'Cargando tus reservas…',
+  mineNone: 'No tienes espacios reservados.',
+  mineShow: 'Ver este día',
+  mineOrder: 'Pedido',
+  mineAll: 'Ver todos los pedidos',
   past: 'Ya pasó',
   closed: 'Cerrado',
   outsideHours: 'Fuera de horario',
@@ -93,6 +101,26 @@ const closedOn = day => {
   return [0, 6].includes(day.getDay()) ? '' : null
 }
 
+const reservation = (id, spaceId, name, startDate, startTime, endTime, more) => ({
+  id,
+  spaceId,
+  name,
+  startDate,
+  endDate: startDate,
+  startTime,
+  endTime,
+  href: '#',
+  ...more
+})
+const sampleReservations = [
+  reservation('r1', 'b2', 'Buc 2', '2026-12-11', '11:00', '15:00'),
+  reservation('r2', 'sc', 'Sala de Control', '2026-12-14', '09:30', '12:00', { pending: true }),
+  reservation('r3', 'b5', 'Buc 5', '2026-12-17', '13:00', '15:00'),
+  reservation('r4', 'pl', 'Plató', '2026-12-21', null, null, { endDate: '2026-12-22' }),
+  reservation('r5', 'b1', 'Buc 1', '2027-01-12', '15:00', '17:30'),
+  reservation('r6', 'b1', 'Buc 1', '2027-01-19', '15:00', '17:30')
+]
+
 export const withMonth = () => {
   const [offset, setOffset] = useState(0)
   const date = addDays(today, offset)
@@ -113,6 +141,8 @@ export const withMonth = () => {
       onNextDay={() => setOffset(offset + 1)}
       onToday={() => setOffset(0)}
       onSelect={action('select')}
+      reservations={sampleReservations}
+      allReservationsHref="#"
       txt={txt}
     />
   )

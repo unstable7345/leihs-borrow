@@ -1,0 +1,25 @@
+query getMySpaceReservations($userId: UUID, $from: Date!) {
+  rentals(userId: $userId, rentalState: OPEN, from: $from) {
+    edges {
+      node {
+        id
+        reservations {
+          id
+          status
+          startDate
+          endDate
+          startTime
+          endTime
+          model {
+            id
+            name
+            isSpace
+          }
+          inventoryPool {
+            id
+          }
+        }
+      }
+    }
+  }
+}

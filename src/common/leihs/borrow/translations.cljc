@@ -532,6 +532,13 @@
              :no-spaces {:en-GB "There are no spaces you may reserve." :es "No hay espacios que puedas reservar." :ca "No hi ha espais que puguis reservar." :de-CH "Es gibt keine Räume, die du reservieren kannst." :fr-CH "Il n'y a aucun espace que tu peux réserver."}
              :free {:en-GB "Free" :es "Libre" :ca "Lliure" :de-CH "Frei" :fr-CH "Libre"}
              :busy {:en-GB "Occupied" :es "Ocupado" :ca "Ocupat" :de-CH "Belegt" :fr-CH "Occupé"}
+             :yours {:en-GB "Your reservation" :es "Tu reserva" :ca "La teva reserva" :de-CH "Deine Reservation" :fr-CH "Ta réservation"}
+             :mine {:en-GB "My reservations" :es "Mis reservas" :ca "Les meves reserves" :de-CH "Meine Reservationen" :fr-CH "Mes réservations"}
+             :mine-loading {:en-GB "Loading your reservations…" :es "Cargando tus reservas…" :ca "Carregant les teves reserves…" :de-CH "Deine Reservationen werden geladen…" :fr-CH "Chargement de tes réservations…"}
+             :mine-none {:en-GB "You have no spaces reserved." :es "No tienes espacios reservados." :ca "No tens cap espai reservat." :de-CH "Du hast keine Räume reserviert." :fr-CH "Tu n'as aucun espace réservé."}
+             :mine-show {:en-GB "See this day" :es "Ver este día" :ca "Veure aquest dia" :de-CH "Diesen Tag anzeigen" :fr-CH "Voir ce jour"}
+             :mine-order {:en-GB "Order" :es "Pedido" :ca "Comanda" :de-CH "Bestellung" :fr-CH "Commande"}
+             :mine-all {:en-GB "See all orders" :es "Ver todos los pedidos" :ca "Veure totes les comandes" :de-CH "Alle Bestellungen anzeigen" :fr-CH "Voir toutes les commandes"}
              :past {:en-GB "Already over" :es "Ya pasó" :ca "Ja ha passat" :de-CH "Schon vorbei" :fr-CH "Déjà passé"}
              :closed {:en-GB "Closed" :es "Cerrado" :ca "Tancat" :de-CH "Geschlossen" :fr-CH "Fermé"}
              :outside-hours {:en-GB "Outside the opening hours" :es "Fuera de horario" :ca "Fora d'horari" :de-CH "Ausserhalb der Öffnungszeiten" :fr-CH "En dehors des horaires"}

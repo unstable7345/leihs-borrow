@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import cx from 'classnames'
-import { format, isSameMonth } from 'date-fns'
+import { format, isSameMonth, parseISO } from 'date-fns'
 import SpacesMonth from './SpacesMonth'
+import SpacesMine from './SpacesMine'
 
 // The occupancy of a day of all spaces side by side, like the day view of a
 // calendar: one column per space, one row per step of 30 minutes. Occupied
@@ -16,6 +17,10 @@ import SpacesMonth from './SpacesMonth'
 //
 // With onChangeDate, a month to jump to any day is beside the day on wide
 // screens, and opens from the label of the day on the others.
+//
+// With reservations, the ones of the user: they are told apart from the other
+// occupied times, marked in the month and listed (below the month on wide
+// screens, below the day on the others).
 
 const minutes = time => {
   const [h, m] = time.split(':').map(Number)
@@ -34,6 +39,14 @@ const statesOf = (space, rows, now) => {
     return 'free'
   })
 }
+
+// Whether a reservation of the user includes the day ("YYYY-MM-DD"), and there
+// the row (without times it is for whole days).
+const includesDay = (r, day) => r.startDate <= day && day <= r.endDate
+const includesRow = (r, day, row) =>
+  includesDay(r, day) &&
+  !(r.startTime && r.startDate === day && row.endTime <= r.startTime) &&
+  !(r.endTime && r.endDate === day && row.startTime >= r.endTime)
 
 // Consecutive rows in the same state, as {state, from, to} with the indices
 // of the rows (to excluded). An occupied block stays one block over the
@@ -95,6 +108,8 @@ const SpacesCalendar = ({
   canGoForward = true,
   onSelect,
   selected,
+  reservations,
+  allReservationsHref,
   txt
 }) => {
   const [category, setCategory] = useState(null)
@@ -134,6 +149,40 @@ const SpacesCalendar = ({
       document.removeEventListener('keydown', closeOnEscape)
     }
   }, [monthOpen])
+
+  const hasMine = reservations !== undefined
+  const mine = reservations || []
+  const day = date ? format(date, 'yyyy-MM-dd') : null
+  // the occupied rows of the user have their reservation as state
+  const withMine = (space, states) => {
+    const own = day ? mine.filter(r => r.spaceId === space.id && includesDay(r, day)) : []
+    return states.map((state, i) => (state === 'busy' && own.find(r => includesRow(r, day, rows[i]))) || state)
+  }
+  // the first day of it that can be shown
+  const startDayOf = r => {
+    const first = minDate ? format(minDate, 'yyyy-MM-dd') : r.startDate
+    return r.startDate < first ? first : r.startDate
+  }
+  // the space to bring into sight once its day is there
+  const [sought, setSought] = useState(null)
+  const scrollRef = useRef()
+  useEffect(() => {
+    if (!sought || sought.day !== day || !scrollRef.current) return
+    const head = [...scrollRef.current.querySelectorAll('[data-space]')].find(e => e.dataset.space === sought.spaceId)
+    // beside the column of the times, which always stays in sight
+    if (head)
+      scrollRef.current.scrollLeft = head.offsetLeft - scrollRef.current.querySelector('[data-times]').offsetWidth
+    setSought(null)
+  }, [sought, day, spaces])
+
+  const showReservation = r => {
+    // its space may be filtered out
+    setCategory(null)
+    goTo(() => onChangeDate(parseISO(startDayOf(r))))()
+    setSought({ spaceId: r.spaceId, day: startDayOf(r) })
+    // the list is below the day on small screens
+    dayRef.current.scrollIntoView({ block: 'nearest' })
+  }
 
   const categories = spaces ? [...new Set(spaces.map(s => s.categoryName).filter(Boolean))] : []
   const shown = spaces ? spaces.filter(s => !category || s.categoryName === category) : []
@@ -214,6 +263,7 @@ const SpacesCalendar = ({
             minDate={minDate}
             locale={locale}
             closedDay={closedDay}
+            reservedDay={d => mine.some(r => includesDay(r, format(d, 'yyyy-MM-dd')))}
             onChange={day => {
               setMonthOpen(false)
               setMonthBrowsed(false)
@@ -225,219 +275,257 @@ const SpacesCalendar = ({
         </div>
       )}
 
-      <div className="spaces-calendar__toolbar">
-        <div className="spaces-calendar__day" ref={dayRef}>
-          <button
-            type="button"
-            className="spaces-calendar__nav"
-            onClick={goTo(onPreviousDay)}
-            disabled={!canGoBack}
-            aria-label={txt.previousDay}
-            title={txt.previousDay}
-          >
-            ‹
-          </button>
-          <div className="spaces-calendar__title">
-            {hasMonth && (
-              <button
-                type="button"
-                className="spaces-calendar__title-button"
-                onClick={() => setMonthOpen(!monthOpen)}
-                aria-expanded={monthOpen}
-                title={txt.chooseDay}
-              >
-                {dayLabel}
-              </button>
-            )}
-            <span className="spaces-calendar__title-text">{dayLabel}</span>
-          </div>
-          <button
-            type="button"
-            className="spaces-calendar__nav"
-            onClick={goTo(onNextDay)}
-            disabled={!canGoForward}
-            aria-label={txt.nextDay}
-            title={txt.nextDay}
-          >
-            ›
-          </button>
-          {onToday && (
+      <div className="spaces-calendar__main">
+        <div className="spaces-calendar__toolbar">
+          <div className="spaces-calendar__day" ref={dayRef}>
             <button
               type="button"
-              className="btn btn-secondary btn-sm ms-2"
-              onClick={goTo(onToday)}
-              disabled={!canGoBack && !monthBrowsed}
+              className="spaces-calendar__nav"
+              onClick={goTo(onPreviousDay)}
+              disabled={!canGoBack}
+              aria-label={txt.previousDay}
+              title={txt.previousDay}
             >
-              {txt.today}
+              ‹
             </button>
+            <div className="spaces-calendar__title">
+              {hasMonth && (
+                <button
+                  type="button"
+                  className="spaces-calendar__title-button"
+                  onClick={() => setMonthOpen(!monthOpen)}
+                  aria-expanded={monthOpen}
+                  title={txt.chooseDay}
+                >
+                  {dayLabel}
+                </button>
+              )}
+              <span className="spaces-calendar__title-text">{dayLabel}</span>
+            </div>
+            <button
+              type="button"
+              className="spaces-calendar__nav"
+              onClick={goTo(onNextDay)}
+              disabled={!canGoForward}
+              aria-label={txt.nextDay}
+              title={txt.nextDay}
+            >
+              ›
+            </button>
+            {onToday && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm ms-2"
+                onClick={goTo(onToday)}
+                disabled={!canGoBack && !monthBrowsed}
+              >
+                {txt.today}
+              </button>
+            )}
+          </div>
+
+          {categories.length > 1 && (
+            <div className="spaces-calendar__filter" role="group" aria-label={txt.filter}>
+              {[null, ...categories].map(c => (
+                <button
+                  key={c || ''}
+                  type="button"
+                  className={cx('btn btn-sm', c === category ? 'btn-primary' : 'btn-secondary')}
+                  aria-pressed={c === category}
+                  onClick={() => setCategory(c)}
+                >
+                  {c || txt.all}
+                </button>
+              ))}
+            </div>
           )}
         </div>
 
-        {categories.length > 1 && (
-          <div className="spaces-calendar__filter" role="group" aria-label={txt.filter}>
-            {[null, ...categories].map(c => (
-              <button
-                key={c || ''}
-                type="button"
-                className={cx('btn btn-sm', c === category ? 'btn-primary' : 'btn-secondary')}
-                aria-pressed={c === category}
-                onClick={() => setCategory(c)}
+        {!spaces ? (
+          <div className="spaces-calendar__message">{txt.loading}</div>
+        ) : spaces.length === 0 ? (
+          <div className="spaces-calendar__message">{txt.noSpaces}</div>
+        ) : (
+          <>
+            <div className="spaces-calendar__scroll" ref={scrollRef}>
+              <div
+                className="spaces-calendar__grid"
+                style={{
+                  gridTemplateColumns: `3.5rem repeat(${shown.length}, minmax(6.5rem, 1fr))`,
+                  // a day without hours (e.g. all closed) still gets room for its message
+                  gridTemplateRows: rows.length
+                    ? `auto repeat(${rows.length}, var(--spaces-calendar-row))`
+                    : 'auto 8rem'
+                }}
               >
-                {c || txt.all}
-              </button>
-            ))}
-          </div>
+                <div className="spaces-calendar__corner" data-times style={{ gridRow: 1, gridColumn: 1 }} />
+                {shown.map((space, j) => (
+                  <div
+                    key={space.id}
+                    data-space={space.id}
+                    className="spaces-calendar__head"
+                    style={{ gridRow: 1, gridColumn: j + 2 }}
+                  >
+                    {space.href ? (
+                      <a href={space.href} className="spaces-calendar__name">
+                        {space.name}
+                      </a>
+                    ) : (
+                      <span className="spaces-calendar__name">{space.name}</span>
+                    )}
+                    {space.subtitle && <div className="spaces-calendar__subtitle">{space.subtitle}</div>}
+                  </div>
+                ))}
+
+                {rows.map((row, i) => (
+                  <React.Fragment key={row.startTime}>
+                    <div
+                      className={cx('spaces-calendar__time', { 'spaces-calendar__time--first': i === 0 })}
+                      style={{ gridRow: i + 2, gridColumn: 1 }}
+                    >
+                      {row.startTime.endsWith(':00') ? row.startTime : ''}
+                    </div>
+                    <div
+                      className={cx('spaces-calendar__line', {
+                        'spaces-calendar__line--hour': row.startTime.endsWith(':00')
+                      })}
+                      style={{ gridRow: i + 2, gridColumn: `2 / ${shown.length + 2}` }}
+                    />
+                  </React.Fragment>
+                ))}
+
+                {shown.map((space, j) => {
+                  const column = j + 2
+                  if (space.closed || !space.steps || space.steps.length === 0) {
+                    const label = space.closed ? txt.closed : txt.wholeDaysOnly
+                    const info = space.closed ? space.closedInfo : null
+                    return (
+                      <div
+                        key={space.id}
+                        className={cx('spaces-calendar__block spaces-calendar__block--closed', {
+                          'spaces-calendar__block--closed-day': rows.length === 0
+                        })}
+                        style={{ gridRow: `2 / ${Math.max(rows.length, 1) + 2}`, gridColumn: column }}
+                        title={[label, info].filter(Boolean).join(': ')}
+                      >
+                        <span>{label}</span>
+                        {info && <span className="spaces-calendar__info">{info}</span>}
+                      </div>
+                    )
+                  }
+                  const blocks = runsOf(withMine(space, statesOf(space, rows, now)))
+                    .filter(run => run.state !== 'free')
+                    .map(run => {
+                      const from = rows[run.from].startTime
+                      const to = rows[run.to - 1].endTime
+                      const own = typeof run.state === 'object' ? run.state : null
+                      const occupied = own || run.state === 'busy'
+                      const label = own
+                        ? [txt.yours, own.pending && txt.pending].filter(Boolean).join(', ')
+                        : { busy: txt.busy, past: txt.past, none: txt.outsideHours }[run.state]
+                      return (
+                        <div
+                          key={`${space.id}-${from}`}
+                          className={cx(
+                            'spaces-calendar__block',
+                            `spaces-calendar__block--${occupied ? 'busy' : run.state}`,
+                            {
+                              'spaces-calendar__block--mine': own,
+                              'spaces-calendar__block--pending': own && own.pending
+                            }
+                          )}
+                          style={{ gridRow: `${run.from + 2} / ${run.to + 2}`, gridColumn: column }}
+                          title={`${space.name}, ${from}–${to}: ${label}`}
+                          aria-label={`${space.name}, ${from}–${to}: ${label}`}
+                        >
+                          {occupied && (
+                            <>
+                              <span>{own ? txt.yours : txt.busy}</span>
+                              {run.to - run.from > 1 && (
+                                <span className="spaces-calendar__info">
+                                  {from}–{to}
+                                </span>
+                              )}
+                              {own && own.pending && <span className="spaces-calendar__info">{txt.pending}</span>}
+                            </>
+                          )}
+                        </div>
+                      )
+                    })
+                  return (
+                    <React.Fragment key={space.id}>
+                      {bookable(space) && (
+                        <div
+                          className="spaces-calendar__pick"
+                          style={{ gridRow: `2 / ${rows.length + 2}`, gridColumn: column }}
+                          {...pickHandlers(space)}
+                        />
+                      )}
+                      {blocks}
+                    </React.Fragment>
+                  )
+                })}
+
+                {selection && (
+                  <div
+                    className="spaces-calendar__block spaces-calendar__block--selection"
+                    style={{
+                      gridRow: `${selection.from + 2} / ${selection.to + 2}`,
+                      gridColumn: shown.indexOf(selection.space) + 2
+                    }}
+                  >
+                    <span>
+                      {rows[selection.from].startTime}–{rows[selection.to - 1].endTime}
+                    </span>
+                  </div>
+                )}
+
+                {nowRow >= 0 && (
+                  <div
+                    className="spaces-calendar__now"
+                    style={{
+                      gridRow: nowRow + 2,
+                      gridColumn: `1 / ${shown.length + 2}`,
+                      marginTop: `calc(${nowOffset} * var(--spaces-calendar-row))`
+                    }}
+                  >
+                    <span>{now}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="spaces-calendar__legend">
+              <span>
+                <i className="spaces-calendar__swatch" /> {txt.free}
+              </span>
+              <span>
+                <i className="spaces-calendar__swatch spaces-calendar__swatch--busy" /> {txt.busy}
+              </span>
+              {hasMine && (
+                <span>
+                  <i className="spaces-calendar__swatch spaces-calendar__swatch--mine" /> {txt.yours}
+                </span>
+              )}
+              <span>
+                <i className="spaces-calendar__swatch spaces-calendar__swatch--closed" /> {txt.closed}
+              </span>
+            </div>
+            <p className="spaces-calendar__hint">{anyBookable ? txt.hintSelect : txt.hint}</p>
+          </>
         )}
       </div>
 
-      {!spaces ? (
-        <div className="spaces-calendar__message">{txt.loading}</div>
-      ) : spaces.length === 0 ? (
-        <div className="spaces-calendar__message">{txt.noSpaces}</div>
-      ) : (
-        <>
-          <div className="spaces-calendar__scroll">
-            <div
-              className="spaces-calendar__grid"
-              style={{
-                gridTemplateColumns: `3.5rem repeat(${shown.length}, minmax(6.5rem, 1fr))`,
-                // a day without hours (e.g. all closed) still gets room for its message
-                gridTemplateRows: rows.length ? `auto repeat(${rows.length}, var(--spaces-calendar-row))` : 'auto 8rem'
-              }}
-            >
-              <div className="spaces-calendar__corner" style={{ gridRow: 1, gridColumn: 1 }} />
-              {shown.map((space, j) => (
-                <div key={space.id} className="spaces-calendar__head" style={{ gridRow: 1, gridColumn: j + 2 }}>
-                  {space.href ? (
-                    <a href={space.href} className="spaces-calendar__name">
-                      {space.name}
-                    </a>
-                  ) : (
-                    <span className="spaces-calendar__name">{space.name}</span>
-                  )}
-                  {space.subtitle && <div className="spaces-calendar__subtitle">{space.subtitle}</div>}
-                </div>
-              ))}
-
-              {rows.map((row, i) => (
-                <React.Fragment key={row.startTime}>
-                  <div
-                    className={cx('spaces-calendar__time', { 'spaces-calendar__time--first': i === 0 })}
-                    style={{ gridRow: i + 2, gridColumn: 1 }}
-                  >
-                    {row.startTime.endsWith(':00') ? row.startTime : ''}
-                  </div>
-                  <div
-                    className={cx('spaces-calendar__line', {
-                      'spaces-calendar__line--hour': row.startTime.endsWith(':00')
-                    })}
-                    style={{ gridRow: i + 2, gridColumn: `2 / ${shown.length + 2}` }}
-                  />
-                </React.Fragment>
-              ))}
-
-              {shown.map((space, j) => {
-                const column = j + 2
-                if (space.closed || !space.steps || space.steps.length === 0) {
-                  const label = space.closed ? txt.closed : txt.wholeDaysOnly
-                  const info = space.closed ? space.closedInfo : null
-                  return (
-                    <div
-                      key={space.id}
-                      className={cx('spaces-calendar__block spaces-calendar__block--closed', {
-                        'spaces-calendar__block--closed-day': rows.length === 0
-                      })}
-                      style={{ gridRow: `2 / ${Math.max(rows.length, 1) + 2}`, gridColumn: column }}
-                      title={[label, info].filter(Boolean).join(': ')}
-                    >
-                      <span>{label}</span>
-                      {info && <span className="spaces-calendar__info">{info}</span>}
-                    </div>
-                  )
-                }
-                const blocks = runsOf(statesOf(space, rows, now))
-                  .filter(run => run.state !== 'free')
-                  .map(run => {
-                    const from = rows[run.from].startTime
-                    const to = rows[run.to - 1].endTime
-                    const label = { busy: txt.busy, past: txt.past, none: txt.outsideHours }[run.state]
-                    return (
-                      <div
-                        key={`${space.id}-${from}`}
-                        className={cx('spaces-calendar__block', `spaces-calendar__block--${run.state}`)}
-                        style={{ gridRow: `${run.from + 2} / ${run.to + 2}`, gridColumn: column }}
-                        title={`${space.name}, ${from}–${to}: ${label}`}
-                        aria-label={`${space.name}, ${from}–${to}: ${label}`}
-                      >
-                        {run.state === 'busy' && (
-                          <>
-                            <span>{txt.busy}</span>
-                            {run.to - run.from > 1 && (
-                              <span className="spaces-calendar__info">
-                                {from}–{to}
-                              </span>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    )
-                  })
-                return (
-                  <React.Fragment key={space.id}>
-                    {bookable(space) && (
-                      <div
-                        className="spaces-calendar__pick"
-                        style={{ gridRow: `2 / ${rows.length + 2}`, gridColumn: column }}
-                        {...pickHandlers(space)}
-                      />
-                    )}
-                    {blocks}
-                  </React.Fragment>
-                )
-              })}
-
-              {selection && (
-                <div
-                  className="spaces-calendar__block spaces-calendar__block--selection"
-                  style={{
-                    gridRow: `${selection.from + 2} / ${selection.to + 2}`,
-                    gridColumn: shown.indexOf(selection.space) + 2
-                  }}
-                >
-                  <span>
-                    {rows[selection.from].startTime}–{rows[selection.to - 1].endTime}
-                  </span>
-                </div>
-              )}
-
-              {nowRow >= 0 && (
-                <div
-                  className="spaces-calendar__now"
-                  style={{
-                    gridRow: nowRow + 2,
-                    gridColumn: `1 / ${shown.length + 2}`,
-                    marginTop: `calc(${nowOffset} * var(--spaces-calendar-row))`
-                  }}
-                >
-                  <span>{now}</span>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="spaces-calendar__legend">
-            <span>
-              <i className="spaces-calendar__swatch" /> {txt.free}
-            </span>
-            <span>
-              <i className="spaces-calendar__swatch spaces-calendar__swatch--busy" /> {txt.busy}
-            </span>
-            <span>
-              <i className="spaces-calendar__swatch spaces-calendar__swatch--closed" /> {txt.closed}
-            </span>
-          </div>
-          <p className="spaces-calendar__hint">{anyBookable ? txt.hintSelect : txt.hint}</p>
-        </>
+      {hasMine && hasMonth && (
+        <div className="spaces-calendar__mine">
+          <SpacesMine
+            reservations={reservations}
+            locale={locale}
+            onShow={showReservation}
+            allHref={allReservationsHref}
+            txt={txt}
+          />
+        </div>
       )}
     </div>
   )
@@ -494,6 +582,26 @@ SpacesCalendar.propTypes = {
     startTime: PropTypes.string.isRequired,
     endTime: PropTypes.string.isRequired
   }),
+  /** the current and coming reservations of the user, in order: null while loading, nothing about them without it */
+  reservations: PropTypes.arrayOf(
+    PropTypes.shape({
+      id: PropTypes.string.isRequired,
+      spaceId: PropTypes.string.isRequired,
+      name: PropTypes.string.isRequired,
+      /** still to be approved */
+      pending: PropTypes.bool,
+      /** "YYYY-MM-DD" */
+      startDate: PropTypes.string.isRequired,
+      endDate: PropTypes.string.isRequired,
+      /** "HH:MM", none for whole days */
+      startTime: PropTypes.string,
+      endTime: PropTypes.string,
+      /** its order */
+      href: PropTypes.string
+    })
+  ),
+  /** the page with all orders of the user */
+  allReservationsHref: PropTypes.string,
   txt: PropTypes.shape({
     previousDay: PropTypes.string,
     nextDay: PropTypes.string,
@@ -507,6 +615,14 @@ SpacesCalendar.propTypes = {
     noSpaces: PropTypes.string,
     free: PropTypes.string,
     busy: PropTypes.string,
+    yours: PropTypes.string,
+    pending: PropTypes.string,
+    mine: PropTypes.string,
+    mineLoading: PropTypes.string,
+    mineNone: PropTypes.string,
+    mineShow: PropTypes.string,
+    mineOrder: PropTypes.string,
+    mineAll: PropTypes.string,
     past: PropTypes.string,
     closed: PropTypes.string,
     outsideHours: PropTypes.string,
