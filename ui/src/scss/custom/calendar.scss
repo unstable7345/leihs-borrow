@@ -563,7 +563,7 @@
     top: 3.75rem;
     left: 0;
     z-index: 10;
-    width: 18rem;
+    width: 20rem;
     max-width: 100%;
     background-color: var(--bs-body-bg);
     border: 1px solid var(--bs-border-color);
@@ -870,14 +870,40 @@
     background-position: 50% 50%;
   }
 
+  // square days, so the one chosen and the one pointed at are circles
+  .rdrDay {
+    height: auto;
+    aspect-ratio: 1;
+  }
+  .rdrDay .rdrDayNumber {
+    top: 0;
+    bottom: 0;
+  }
+  .rdrDay .rdrSelected,
+  .rdrDay .rdrDayStartPreview,
+  .rdrDay .rdrDayInPreview,
+  .rdrDay .rdrDayEndPreview {
+    top: 1px;
+    right: 1px;
+    bottom: 1px;
+    left: 1px;
+    border-radius: 50%;
+  }
+
+  // the marker for today, clear of the edge of the circle
+  .rdrDayToday .rdrDayNumber span:after {
+    bottom: 5px;
+    width: 14px;
+  }
+
   // above the number: the marker for today is below it
   .spaces-month__dot {
     position: absolute;
-    top: 3px;
+    top: 4px;
     left: 50%;
-    width: 5px;
-    height: 5px;
-    margin-left: -2.5px;
+    width: 4px;
+    height: 4px;
+    margin-left: -2px;
     border-radius: 50%;
     background-color: var(--bs-primary);
   }
