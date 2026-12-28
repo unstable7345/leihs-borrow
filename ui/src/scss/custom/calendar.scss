@@ -879,10 +879,7 @@
     top: 0;
     bottom: 0;
   }
-  .rdrDay .rdrSelected,
-  .rdrDay .rdrDayStartPreview,
-  .rdrDay .rdrDayInPreview,
-  .rdrDay .rdrDayEndPreview {
+  .rdrDay .rdrSelected {
     top: 1px;
     right: 1px;
     bottom: 1px;
@@ -890,25 +887,29 @@
     border-radius: 50%;
   }
 
+  // One circle on the day pointed at (or reached with the keyboard). The
+  // calendar has two: this one, and a preview which stops after the first click
+  .rdrDayStartPreview,
+  .rdrDayInPreview,
+  .rdrDayEndPreview {
+    display: none;
+  }
+  .rdrCalendarWrapper:not(.rdrDateRangeWrapper) .rdrDayHovered .rdrDayNumber:after,
+  .rdrDay:focus-visible .rdrDayNumber:after {
+    content: '';
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    bottom: 1px;
+    left: 1px;
+    border: 1px solid $blue;
+    border-radius: 50%;
+  }
+
   // the marker for today, clear of the edge of the circle
   .rdrDayToday .rdrDayNumber span:after {
     bottom: 5px;
     width: 14px;
-  }
-
-  // above the number: the marker for today is below it
-  .spaces-month__dot {
-    position: absolute;
-    top: 4px;
-    left: 50%;
-    width: 4px;
-    height: 4px;
-    margin-left: -2px;
-    border-radius: 50%;
-    background-color: var(--bs-primary);
-  }
-  .rdrSelected ~ .rdrDayNumber .spaces-month__dot {
-    background-color: white;
   }
 
   // like the closed columns of the day

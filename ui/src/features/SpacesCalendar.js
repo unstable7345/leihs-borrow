@@ -263,7 +263,6 @@ const SpacesCalendar = ({
             minDate={minDate}
             locale={locale}
             closedDay={closedDay}
-            reservedDay={d => mine.some(r => includesDay(r, format(d, 'yyyy-MM-dd')))}
             onChange={day => {
               setMonthOpen(false)
               setMonthBrowsed(false)
