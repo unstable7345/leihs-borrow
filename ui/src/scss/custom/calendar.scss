@@ -870,9 +870,10 @@
     background-position: 50% 50%;
   }
 
+  // above the number: the marker for today is below it
   .spaces-month__dot {
     position: absolute;
-    bottom: 1px;
+    top: 3px;
     left: 50%;
     width: 5px;
     height: 5px;
