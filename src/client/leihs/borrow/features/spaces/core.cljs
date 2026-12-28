@@ -131,13 +131,19 @@
   "As numbered by js/Date."
   ["SUNDAY" "MONDAY" "TUESDAY" "WEDNESDAY" "THURSDAY" "FRIDAY" "SATURDAY"])
 
+(defn- day-of
+  "The day of a Date of the API, which comes with a time
+  (\"2026-12-28T00:00:00Z\"), to compare it with others."
+  [date]
+  (subs date 0 10))
+
 (defn- pool-closed
   "Why the pool is closed on js-date (\"\" without a reason), nil when open.
   The same rule as `closed` in leihs.borrow.resources.spaces."
   [{:keys [workdays holidays]} js-date]
   (let [date (h/date-format-day js-date)
         weekday (get weekdays (.getDay js-date))
-        holiday (some #(when (and (<= (compare (:start-date %) date) 0)
+        holiday (some #(when (and (<= (compare (day-of (:start-date %)) date) 0)
                                   (>= (compare (:end-date %) date) 0))
                          %)
                       holidays)
@@ -179,6 +185,7 @@
   one first."
   [reservations today now]
   (->> reservations
+       (map #(-> % (update :start-date day-of) (update :end-date day-of)))
        (remove (fn [{:keys [end-date end-time]}]
                  (or (neg? (compare end-date today))
                      (and end-time (= end-date today) (<= (compare end-time now) 0)))))
