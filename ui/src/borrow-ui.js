@@ -17,6 +17,7 @@ export const Components = {
   Design: {
     ActionButtonGroup: require('./components/ActionButtonGroup').default,
     Badge: require('./components/Badge').default,
+    CartSidebar: require('./components/CartSidebar').default,
     CircleBadge: require('./components/CircleBadge').default,
     ConfirmDialog: require('./components/ConfirmDialog').default,
     DatePicker: require('./components/DatePicker').default,

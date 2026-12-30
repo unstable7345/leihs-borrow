@@ -192,6 +192,17 @@
                        (-> (js/Date.) availability/with-future-buffer h/date-format-day))
                    true]}))))
 
+(reg-event-fx
+ ::refetch-availability
+ ; the already loaded range again, e.g. after a change of the cart
+ (fn-traced [{:keys [db]} _]
+   (when-let [until-date (get-in db [:ls ::data @model-id :fetched-until-date])]
+     {:dispatch [::fetch-availability
+                 (current-user/get-current-profile-id db)
+                 (-> (js/Date.) datefn/startOfMonth h/date-format-day)
+                 until-date
+                 true]})))
+
 (reg-event-db
  ::clear-availability
  (fn-traced [db _]

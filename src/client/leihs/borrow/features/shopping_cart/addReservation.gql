@@ -1,0 +1,47 @@
+mutation addReservation(
+  $modelId: UUID!
+  $endDate: Date!
+  $startDate: Date!
+  $userId: UUID
+  $poolIds: [UUID!]
+  $startTime: Time
+  $endTime: Time
+) {
+  createReservation(
+    modelId: $modelId
+    endDate: $endDate
+    startDate: $startDate
+    quantity: 1
+    userId: $userId
+    inventoryPoolIds: $poolIds
+    startTime: $startTime
+    endTime: $endTime
+  ) {
+    id
+    inventoryPool {
+      id
+      name
+    }
+    model {
+      id
+      name
+      isSpace
+      images {
+        id
+        imageUrl
+      }
+      coverImage {
+        id
+        imageUrl
+      }
+    }
+    startDate
+    endDate
+    startTime
+    endTime
+    status
+    user {
+      id
+    }
+  }
+}

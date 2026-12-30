@@ -925,6 +925,21 @@
     :shopping-cart {:title {:en-GB "Cart" :es "Carrito" :ca "Cistella"
                             :de-CH "Warenkorb"
                             :fr-CH "Panier"}
+                    :sidebar {:item-count {:en-GB "{count, plural, =1 {# item} other {# items}}"
+                                           :es "{count, plural, =1 {# artículo} other {# artículos}}"
+                                           :ca "{count, plural, =1 {# article} other {# articles}}"
+                                           :de-CH "{count, plural, =1 {# Gegenstand} other {# Gegenstände}}"
+                                           :fr-CH "{count, plural, =1 {# article} other {# articles}}"}
+                              :go-to-cart {:en-GB "Go to cart" :es "Ir al carrito" :ca "Anar a la cistella"
+                                           :de-CH "Zum Warenkorb" :fr-CH "Aller au panier"}
+                              :add-one {:en-GB "Add one" :es "Agregar uno" :ca "Afegir-ne un"
+                                        :de-CH "Eins hinzufügen" :fr-CH "En ajouter un"}
+                              :remove-one {:en-GB "Remove one" :es "Quitar uno" :ca "Treure'n un"
+                                           :de-CH "Eins entfernen" :fr-CH "En retirer un"}
+                              :remove {:en-GB "Remove from cart" :es "Quitar del carrito" :ca "Treure de la cistella"
+                                       :de-CH "Aus dem Warenkorb entfernen" :fr-CH "Retirer du panier"}
+                              :no-more-available {:en-GB "No more available" :es "No hay más disponibles" :ca "No n'hi ha més de disponibles"
+                                                  :de-CH "Keine weiteren verfügbar" :fr-CH "Plus de disponibilité"}}
                     :edit {:en-GB "Edit" :es "Editar" :ca "Editar"
                            :de-CH "Editieren" :fr-CH "Modifier"}
                     :draft {:title {:en-GB "Draft" :es "Borrador" :ca "Esborrany"

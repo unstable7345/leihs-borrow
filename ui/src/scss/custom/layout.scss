@@ -3,6 +3,8 @@ $content-max-width: map-get($grid-breakpoints, md);
 $md-center: true; // controls alignment of content zone for medium width and up
 $md-title-left: not $md-center;
 $burger-breakpoint: 820px; // somewhat more then `md` to have enough space for horizontal nav
+$side-bar-width: 136px;
+$side-bar-breakpoint: $layout-width + $side-bar-width; // the page beside it keeps its whole width
 
 .page-layout {
   min-height: 100vh;
@@ -83,6 +85,36 @@ $burger-breakpoint: 820px; // somewhat more then `md` to have enough space for h
       @if (not $md-center) {
         margin: 0;
       }
+    }
+  }
+}
+
+// Side bar at the right edge: the top bar and the content end where it begins
+.page-layout {
+  &__side-bar {
+    display: none;
+    @media (min-width: $side-bar-breakpoint) {
+      display: block;
+      position: fixed;
+      z-index: 99; // below the dropdown menus of the top bar
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: $side-bar-width;
+      background-color: var(--bs-body-bg);
+      border-left: 1px solid var(--bs-border-color);
+    }
+  }
+
+  &--with-side-bar {
+    @media (min-width: $side-bar-breakpoint) {
+      padding-right: $side-bar-width;
+    }
+  }
+
+  &--with-side-bar &__top-row {
+    @media (min-width: $side-bar-breakpoint) {
+      width: calc(100% - #{$side-bar-width});
     }
   }
 }

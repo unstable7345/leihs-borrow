@@ -6,6 +6,7 @@ import { ErrorBoundary } from './ErrorBoundary'
 export default function PageLayout({
   children,
   topBar,
+  sideBar,
   navOverlay,
   navOverlayShown,
   onContentClick,
@@ -20,7 +21,10 @@ export default function PageLayout({
     ...errorBoundaryTxt
   }
   return (
-    <div className={cx('ui-page-layout', 'page-layout', className)} {...restProps}>
+    <div
+      className={cx('ui-page-layout', 'page-layout', { 'page-layout--with-side-bar': sideBar }, className)}
+      {...restProps}
+    >
       <div className="page-layout__top-row">
         <div className="page-layout__top-nav-container">
           <ErrorBoundary txt={errorBoundaryTxt}>{topBar}</ErrorBoundary>
@@ -39,6 +43,11 @@ export default function PageLayout({
           <ErrorBoundary txt={errorBoundaryTxt}>{children}</ErrorBoundary>
         </div>
       </div>
+      {sideBar && (
+        <div className="page-layout__side-bar">
+          <ErrorBoundary txt={errorBoundaryTxt}>{sideBar}</ErrorBoundary>
+        </div>
+      )}
     </div>
   )
 }
@@ -75,6 +84,8 @@ PageLayout.propTypes = {
   children: PropTypes.node,
   /** Element to show in the top bar zone */
   topBar: PropTypes.node,
+  /** Element at the right edge, beside the top bar and the content (only shown on large screens) */
+  sideBar: PropTypes.node,
   /** Nav overlay (for mobile / small screens) */
   navOverlay: PropTypes.node,
   /** Nav overlay shown? */

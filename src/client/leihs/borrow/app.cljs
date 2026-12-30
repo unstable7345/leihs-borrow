@@ -36,6 +36,7 @@
    [leihs.borrow.features.pools.index :as pools-index]
    [leihs.borrow.features.pools.show :as pools-show]
    [leihs.borrow.features.shopping-cart.core :as shopping-cart]
+   [leihs.borrow.features.shopping-cart.sidebar :as cart-sidebar]
    [leihs.borrow.features.spaces.core :as spaces]
    [leihs.borrow.features.templates.index :as templates-index]
    [leihs.borrow.features.templates.show :as templates-show]
@@ -71,6 +72,8 @@
         current-menu (:current-menu menu-data)]
     [:> UI/Components.Design.PageLayout
      {:topBar (r/as-element [main-nav/top])
+      :sideBar (when @(subscribe [::cart-sidebar/shown?])
+                 (r/as-element [cart-sidebar/view]))
       :navOverlay (r/as-element (case current-menu
                                   "user" [main-nav/user-profile-nav]
                                   "main" [main-nav/main-nav]

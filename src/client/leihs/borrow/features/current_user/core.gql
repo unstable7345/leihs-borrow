@@ -37,6 +37,7 @@ query getCurrentUser(
           model {
             id
             name
+            isSpace
             images {
               id
               imageUrl

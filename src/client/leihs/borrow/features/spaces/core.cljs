@@ -114,11 +114,17 @@
                   :pool-id (-> space :inventory-pool :id)}]})))
 
 (reg-event-fx
- ::dismiss-order-success
+ ::refetch
+ ; the day shown, e.g. after a change of the cart
  (fn-traced [{:keys [db]} _]
+   {:dispatch [::fetch (::date db)]}))
+
+(reg-event-fx
+ ::dismiss-order-success
+ (fn-traced [_ _]
    {:dispatch-n (list [::model-show/dismiss-order-success]
                       ; the new reservation blocks its times now
-                      [::fetch (::date db)])}))
+                      [::refetch])}))
 
 (reg-sub ::date (fn [db _] (::date db)))
 (reg-sub ::selection (fn [db _] (::selection db)))
@@ -131,7 +137,7 @@
   "As numbered by js/Date."
   ["SUNDAY" "MONDAY" "TUESDAY" "WEDNESDAY" "THURSDAY" "FRIDAY" "SATURDAY"])
 
-(defn- day-of
+(defn day-of
   "The day of a Date of the API, which comes with a time
   (\"2026-12-28T00:00:00Z\"), to compare it with others."
   [date]

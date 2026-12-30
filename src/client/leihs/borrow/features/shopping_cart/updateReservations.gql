@@ -34,6 +34,10 @@ mutation updateReservations(
         id
         imageUrl
       }
+      coverImage {
+        id
+        imageUrl
+      }
       totalReservableQuantities {
         inventoryPool {
           id

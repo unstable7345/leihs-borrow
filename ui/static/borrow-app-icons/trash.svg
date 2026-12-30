@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="16px" height="16px" viewBox="0 0 16 16" version="1.1" xmlns="http://www.w3.org/2000/svg">
+    <g id="Trash" stroke="currentColor" stroke-width="1.6" fill="none" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 4.2h12"></path>
+        <path d="M5.8 4V1.8h4.4V4"></path>
+        <path d="M3.5 4.4l.7 9.8h7.6l.7-9.8"></path>
+        <path d="M6.6 7.2v4M9.4 7.2v4"></path>
+    </g>
+</svg>
