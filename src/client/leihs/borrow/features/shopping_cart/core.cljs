@@ -39,7 +39,13 @@
             (assoc ::edit-mode nil)
             (assoc ::errors nil)
             (assoc ::loading true))
-    :dispatch [::re-graph/query
+    :dispatch [::fetch]}))
+
+(reg-event-fx
+ ::fetch
+ ; the cart of the current profile
+ (fn-traced [{:keys [db]} _]
+   {:dispatch [::re-graph/query
                (rc/inline "leihs/borrow/features/shopping_cart/getShoppingCart.gql")
                {:userId (current-user/get-current-profile-id db)}
                [::on-fetched-data]]}))

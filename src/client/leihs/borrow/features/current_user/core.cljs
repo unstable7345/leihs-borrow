@@ -57,7 +57,10 @@
    (if errors
      {:dispatch [::errors/add-many errors]}
      {:dispatch-n (let [current-user-data (:current-user data)
-                        current-delegation (:delegation data)
+                        fetched-delegation (:delegation data)
+                        current-delegation (when (some #(= (:id %) (:id fetched-delegation))
+                                                       (-> current-user-data :user :delegations))
+                                             fetched-delegation)
                         session-id (:session-id current-user-data)
                         ls-session-id (-> db :ls ::data :session-id)
                         languages-data (:languages data)
@@ -67,11 +70,13 @@
                     (list (when (not= session-id ls-session-id)
                             [::browser-storage/clear-session-storage])
                           [::set (merge current-user-data
-                                        (when (and current-delegation
-                                                   (some #(= (:id %) (:id current-delegation))
-                                                         (-> current-user-data :user :delegations)))
+                                        (when current-delegation
                                           {:current-delegation current-delegation}))]
-                          [:leihs.borrow.features.shopping-cart.core/set cart-data]
+                          ; the cart fetched with the user is the personal one
+                          [:leihs.borrow.features.shopping-cart.core/set
+                           (when-not current-delegation cart-data)]
+                          (when current-delegation
+                            [:leihs.borrow.features.shopping-cart.core/fetch])
                           (when (seq languages-data)
                             [::languages/set-languages languages-data])
                           (when app-settings-data
