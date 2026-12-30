@@ -30,7 +30,7 @@ export default function CartSidebar({
           <div>{summary}</div>
           {warning && <div className="cart-sidebar__warning">{warning}</div>}
         </div>
-        <a href={cartHref} className="btn btn-secondary cart-sidebar__link">
+        <a href={cartHref} className="btn btn-primary cart-sidebar__link">
           {txt.goToCart}
         </a>
       </div>
